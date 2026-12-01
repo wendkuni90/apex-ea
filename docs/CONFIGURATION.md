@@ -1,0 +1,78 @@
+# CONFIGURATION — Paramètres de l'EA APEX
+
+Spécification des paramètres `input` prévus. **Valeurs par défaut = hypothèses
+expérimentales**, pas des garanties. Tout ce qui est marqué *dynamique* est lu depuis
+les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
+
+## Général
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpSymbol` | string | "" | "" = symbole du graphique ; sinon ex. `EURUSDc` |
+| `InpMagicNumber` | ulong | 20260101 | identifiant des positions de l'EA |
+| `InpMode` | enum | `ANALYSE_SEULE` | `ANALYSE_SEULE` / `BACKTEST` / `DEMO` / `REEL` |
+| `InpTradingEnabled` | bool | false | garde-fou réel (doit être explicitement activé) |
+
+## Unités de temps (multi-timeframe)
+| Paramètre | Type | Défaut | Rôle |
+|---|---|---|---|
+| `InpTF_Context` | timeframe | M15 | contexte général |
+| `InpTF_Trend` | timeframe | M5 | confirmation de tendance / structure |
+| `InpTF_Entry` | timeframe | M1 | recherche du point d'entrée |
+
+## Gestion du risque
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpRiskPercent` | double | 0.25 | % du capital risqué par trade |
+| `InpMaxDailyLossPercent` | double | 1.0 | arrêt de la journée si atteint |
+| `InpMaxDrawdownPercent` | double | 10.0 | suspension si DD global dépassé |
+| `InpMaxOpenPositions` | int | 1 | v0.1 : une seule position |
+| `InpMaxConsecutiveLosses` | int | 4 | suspension après N pertes d'affilée |
+| `InpMaxTradesPerDay` | int | 6 | plafond de fréquence |
+| `InpLotCapManual` | double | 0 | 0 = pas de plafond manuel (specs dynamiques) |
+
+## MarketAnalyzer (régime)
+| Paramètre | Type | Défaut |
+|---|---|---|
+| `InpEMA_Fast` / `InpEMA_Mid` / `InpEMA_Slow` | int | 9 / 20 / 50 |
+| `InpRSI_Period` | int | 14 |
+| `InpATR_Period` | int | 14 |
+| `InpADX_Period` | int | 14 |
+| `InpADX_TrendMin` | double | 20.0 (seuil « tendance ») |
+
+## Stratégie — Trend Pullback (v0.1)
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpPullbackAnchorEMA` | int | 20 | zone dynamique de retracement |
+| `InpSL_ATR_Mult` | double | 1.5 | SL = k × ATR (plancher = stops level broker) |
+| `InpTP_RR` | double | 2.0 | TP exprimé en R (ratio risque/rendement) |
+| `InpMinRR` | double | 1.5 | R:R minimum net de coûts pour accepter l'entrée |
+| `InpScoreMin` | int | 60 | score minimal /100 pour ouvrir |
+
+## Filtres de sécurité
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil |
+| `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
+| `InpSessionStartHour` / `InpSessionEndHour` | int | fenêtre Londres↔NY | **heure serveur** |
+| `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |
+
+## Gestion des positions
+| Paramètre | Type | Défaut |
+|---|---|---|
+| `InpUseBreakEven` | bool | true |
+| `InpBE_TriggerR` | double | 1.0 (passe à BE à +1R) |
+| `InpUseTrailing` | bool | true |
+| `InpTrail_ATR_Mult` | double | 1.0 |
+| `InpMaxRetries` | int | 3 (requotes / price changed) |
+
+## Journalisation & tableau de bord
+| Paramètre | Type | Défaut |
+|---|---|---|
+| `InpVerboseLog` | bool | true |
+| `InpDashboard` | bool | true |
+
+## Propriétés lues dynamiquement (jamais codées en dur)
+`SYMBOL_TRADE_TICK_VALUE`, `SYMBOL_TRADE_TICK_SIZE`, `SYMBOL_POINT`, `SYMBOL_DIGITS`,
+`SYMBOL_VOLUME_MIN`, `SYMBOL_VOLUME_MAX`, `SYMBOL_VOLUME_STEP`,
+`SYMBOL_TRADE_STOPS_LEVEL`, `SYMBOL_TRADE_FREEZE_LEVEL`, `SYMBOL_TRADE_CONTRACT_SIZE`,
+`ACCOUNT_CURRENCY`, `ACCOUNT_LEVERAGE`, `ACCOUNT_MARGIN_MODE`.

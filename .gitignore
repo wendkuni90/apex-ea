@@ -1,0 +1,26 @@
+# --- MQL5 compilé ---
+*.ex5
+*.ex4
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Strategy Tester (caches & binaires lourds) ---
+*.opt
+*.tst
+tester/
+backtest/results/raw/
+
+# --- OS ---
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# --- Éditeurs ---
+.vscode/
+.idea/
+*.swp
+
+# On VERSIONNE : code source (.mq5/.mqh), docs, configs de test (.set/.ini),
+# et les exports de rapports (CSV/HTML) jugés utiles.
