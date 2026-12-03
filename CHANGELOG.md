@@ -3,6 +3,18 @@
 Le projet avance par versions clairement identifiées. On ne passe pas à la phase
 suivante tant que les critères de validation ne sont pas satisfaits.
 
+## [Non publié] — 2026-12-03
+### Modifié
+- Rapport technique v0.1 actualisé : compte Exness **confirmé** (Standard Cent, MT5,
+  **levier 1:100**, 100 USD, EUR/USD) ; nouvel addendum §0.1, §2 (confirmé vs à vérifier),
+  §5.4 (marge & levier 1:100), feuille de route et questions mises à jour.
+### Ajouté
+- `docs/PLAN-v0.2.md` : plan technique détaillé de la v0.2 (SpecGuard, MarketAnalyzer,
+  RiskManager dry-run, 1er SignalEngine, journalisation papier) + critères de validation.
+### Notes
+- Toujours aucune ligne de code de trading. v0.2 reste en **analyse seule, 0 ordre**.
+  Plan en attente de validation avant implémentation.
+
 ## [v0.1] — 2026-12-01
 ### Ajouté
 - Initialisation du dépôt Git et de la structure de projet.

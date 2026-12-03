@@ -2,7 +2,7 @@
 
 **Rôle :** architecte logiciel & développeur principal (Claude Code).
 **Destinataire :** Eliel + direction stratégique (ChatGPT).
-**Date :** 2026-12-01.
+**Date :** 2026-12-01 · **mise à jour :** 2026-12-03 (compte Exness confirmé — voir §0.1).
 **Statut :** livrable de Phase 1 — à valider **avant** toute implémentation.
 
 ---
@@ -30,6 +30,33 @@ Le point le plus important de ce document est le **§5 (le mur des coûts)** : s
 à 100 $, le coût de transaction (spread + slippage) n'est pas un détail, c'est *le*
 problème central du scalping. Je le quantifie, car il doit piloter nos choix de
 paramètres dès la conception, pas après les premiers mauvais backtests.
+
+---
+
+## 0.1 Addendum — compte Exness confirmé (2026-12-03)
+
+Le compte de trading est désormais **créé** (plus seulement « candidat ») :
+
+| Paramètre | Valeur confirmée |
+|---|---|
+| Type de compte | Standard **Cent** |
+| Plateforme | MetaTrader 5 |
+| **Levier** | **1:100** (figé) |
+| Capital cible | 100 USD |
+| Instrument de départ | EUR/USD |
+
+**Ce que cela change :**
+- Le levier **1:100** devient une donnée d'entrée figée. Le `RiskManager` doit vérifier la
+  **marge libre** avant toute position (via `OrderCalcMargin`) et **refuser** toute position
+  qui dépasse la marge disponible *ou* qui viole le budget de risque. Détail au §5.4.
+- Les garde-fous de risque restent **0,25 % / trade** et **1 % / jour**, configurables.
+- **Toujours à récupérer dynamiquement / à vérifier dans MT5** (ne rien supposer) : le nom
+  **exact** du symbole (pas forcément `EURUSDc`), la taille de contrat, les volumes
+  min/step/max, la valeur et la taille du tick, le stops level, le freeze level, le fuseau
+  du serveur. Voir §2.
+
+**Rappel impératif :** APEX reste en **mode analyse seule**. Aucun ordre n'est envoyé — ni
+sur le compte réel, ni sur un compte démo — à ce stade.
 
 ---
 
@@ -69,18 +96,24 @@ paramètres dès la conception, pas après les premiers mauvais backtests.
 
 ---
 
-## 2. Informations manquantes
+## 2. État des informations (confirmé vs à vérifier)
 
-Avant d'implémenter, il me manque (voir le questionnaire détaillé au §11) :
-- Le **suffixe exact** du symbole et le **fuseau horaire du serveur** Exness.
-- La **profondeur des ticks réels** disponibles (détermine les fenêtres de backtest).
-- Le **spread réel observé** aux heures visées (le « 0,3 pip » annoncé est un plancher).
-- Le **levier** accordé à l'entité qui te sera assignée (Burkina Faso).
-- La disponibilité d'un **compte démo Standard Cent**.
-- La confirmation des **garde-fous de risque** (0,25 % / 1 %).
+**Confirmé (2026-12-03) :** type de compte (Standard Cent), plateforme (MT5),
+**levier 1:100**, capital cible (100 USD), instrument (EUR/USD), garde-fous de risque
+(0,25 % / 1 %).
 
-Ces inconnues ne bloquent pas l'architecture : le code les lit dynamiquement. Elles
-bloquent en revanche le **réalisme du backtest**, donc je les traite comme prioritaires.
+**À récupérer dynamiquement au démarrage (le code ne suppose rien) :**
+- Nom **exact** du symbole EUR/USD (le suffixe réel reste inconnu — *ne pas* présumer `EURUSDc`).
+- `SYMBOL_TRADE_CONTRACT_SIZE`, `SYMBOL_VOLUME_MIN/STEP/MAX`, `SYMBOL_TRADE_TICK_VALUE/SIZE`,
+  `SYMBOL_TRADE_STOPS_LEVEL`, `SYMBOL_TRADE_FREEZE_LEVEL`, `SYMBOL_POINT/DIGITS`.
+- `ACCOUNT_LEVERAGE` (doit être lu = 100 et recoupé), `ACCOUNT_CURRENCY`, `ACCOUNT_MARGIN_MODE`.
+
+**À vérifier manuellement dans MT5 (à me communiquer) :** nom exact du symbole, fuseau
+horaire du serveur (offset GMT), profondeur des **ticks réels** disponibles, spread réel
+observé aux heures visées, disponibilité d'un **compte démo** Standard Cent. Procédure au §11.
+
+Ces inconnues ne bloquent pas l'architecture (tout est lu dynamiquement) ; elles
+conditionnent le **réalisme du backtest** et l'**auto-vérification** (SpecGuard, v0.2).
 
 ---
 
@@ -235,6 +268,22 @@ notre première arme contre les coûts.** Ceci doit guider la stratégie que Cha
 Le **modèle de coûts (spread variable + slippage + commission)** doit être présent dès le
 **premier** backtest, pas ajouté à la fin. Un edge qui n'existe que spread nul n'existe pas.
 
+### 5.4 Marge et levier 1:100
+Avec un levier **1:100**, la marge requise pour nos positions est minuscule et ne sera
+quasiment jamais la contrainte limitante — mais le `RiskManager` doit la vérifier malgré tout.
+
+*Illustration (valeurs réelles lues dynamiquement) :* sur un lot cent EUR/USD (~1 000 unités),
+la marge ≈ 1 000 × prix / 100 ≈ **~11 $** à 1,08. Pour une taille typique (≈ 0,25 lot cent
+sur un stop de 10 pips à 0,25 % de risque), la marge ≈ **~3 $** — négligeable face à 100 $.
+
+**Règles de marge (à coder dans le RiskManager) :**
+- Calculer la marge via **`OrderCalcMargin`** (jamais à la main : gère l'échelle « cent » et
+  le levier automatiquement) et la valeur monétaire du stop via **`OrderCalcProfit`** ou
+  `SYMBOL_TRADE_TICK_VALUE`.
+- **Refuser** si la marge requise > marge libre (`ACCOUNT_MARGIN_FREE`).
+- **Refuser** si le volume minimum autorisé impose déjà un risque > budget (0,25 %).
+- **Refuser** si le lot calculé < `SYMBOL_VOLUME_MIN` après normalisation au `VOLUME_STEP`.
+
 ---
 
 ## 6. Risques techniques
@@ -329,8 +378,8 @@ Ainsi, une seule source de vérité (le dépôt), compilée en place. (On confir
 | Version | Contenu | Porte de passage |
 |---|---|---|
 | **v0.1** | *(ce rapport)* architecture + specs | validation stratégique |
-| v0.2 | squelette compilable + self-check specs + `MarketAnalyzer` + **mode analyse seule** | compile sans warning ; journal « papier » produit |
-| v0.3 | `SignalEngine` + `EntryManager` (Trend Pullback, scoring) — toujours analyse seule | signaux cohérents, distribution des scores saine |
+| v0.2 | squelette compilable + **SpecGuard** (self-check specs) + `MarketAnalyzer` (régimes) + 1er `SignalEngine` Trend Pullback journalisé — **analyse seule, 0 ordre** | voir `PLAN-v0.2.md` : compile 0/0, specs conformes, régimes classés, journal « papier » |
+| v0.3 | `EntryManager` + raffinement du scoring (toujours analyse seule) | signaux cohérents, distribution des scores saine |
 | v0.4 | `RiskManager` + `ExecutionEngine` + `ExitManager` → trading **dans le Tester uniquement** | exécution correcte, SL/TP/BE/trailing fiables |
 | v0.5 | backtest initial + **modèle de coûts réaliste** | premières métriques nettes |
 | v0.6 | walk-forward + OOS + Monte Carlo + stress coûts | portes §8.4 |
@@ -349,7 +398,7 @@ On ne passe pas automatiquement à la version suivante si les critères ne sont 
    `EURUSDc`…) ?
 3. Quel **fuseau horaire** le serveur utilise-t-il (offset GMT) ? *(Crucial pour les
    sessions et l'alignement des news.)*
-4. Quel **levier** t'est accordé ?
+4. ~~Levier accordé ?~~ → **Répondu : 1:100** (figé, intégré au RiskManager — §5.4).
 5. **Spread réel observé** sur EUR/USD pendant le chevauchement Londres/NY (pas le
    chiffre marketing) ? Spread moyen et maximal si tu peux le noter.
 6. Y a-t-il des **commissions/swaps** cachés sur Standard Cent (en principe non pour les

@@ -23,7 +23,21 @@ analyse), en ne modifiant qu'**une** composante à la fois.
   suppression de SL, ouverture pour récupérer une perte. · ✅ validé
 - **Trading réel désactivé par défaut** · activation progressive Tester → démo → (audit) → réel. · ✅ validé
 
-## Décisions en attente (voir §11 du rapport)
-- Suffixe exact du symbole et fuseau serveur du broker.
-- Profondeur réelle des ticks réels Exness (impacte les fenêtres de backtest).
-- Confirmation des garde-fous de risque (0,25 % / 1 %) et du type de compte démo.
+## 2026-12-03 — compte confirmé & cadrage v0.2
+- **Compte Exness créé** : Standard Cent, MT5, **levier 1:100**, capital cible 100 USD, EUR/USD. · ✅ confirmé
+- **Levier 1:100 figé** → le `RiskManager` vérifie la marge libre (`OrderCalcMargin`) et refuse
+  toute position excédant la marge ou le budget de risque. · ✅ validé
+- **Garde-fous de risque maintenus** : 0,25 % / trade, 1 % / jour (configurables). · ✅ confirmé
+- **Nom du symbole non présumé** (pas `EURUSDc` par défaut) → résolution/validation par `SpecGuard`. · ✅ validé
+- **Ajustement de périmètre** : le 1er jet de `SignalEngine` (signaux journalisés, non exécutés)
+  passe de v0.3 à **v0.2**, car la journalisation des signaux fait partie des critères demandés
+  et rien n'est exécuté. · ✅ validé
+- **v0.2 reste strictement analyse seule** : 0 ordre réel/démo, et 0 ordre simulé dans le Tester
+  (`ExecutionEngine` neutralisé). Exécution repoussée à v0.4. · ✅ validé
+- Plan détaillé : `docs/PLAN-v0.2.md` — **en attente de validation** avant implémentation.
+
+## Décisions en attente
+- Nom **exact** du symbole EUR/USD et **fuseau serveur** (offset GMT) — à relever dans MT5.
+- Profondeur réelle des **ticks réels** Exness (impacte les fenêtres de backtest).
+- Disponibilité d'un **compte démo** Standard Cent.
+- Validation stratégique (ChatGPT) du `PLAN-v0.2.md`.
