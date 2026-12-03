@@ -1,38 +1,42 @@
-# PLAN TECHNIQUE — APEX v0.2 (révision 2)
+# PLAN TECHNIQUE — APEX v0.2 (révision 3)
 
 **Statut : proposition révisée, à valider.** Aucune implémentation n'est commencée.
-**Révisé le 2026-12-03** suite à la revue stratégique (7 corrections intégrées).
+**Révisé le 2026-12-03** (révision 3 — 6 ajustements supplémentaires intégrés).
 **Contrainte absolue :** mode **analyse seule** — **0 ordre** (réel, démo, ou simulé dans le
-Strategy Tester). Voir la **preuve architecturale au §11**.
+Strategy Tester). Voir la **preuve architecturale au §12**.
 
 ---
 
 ## 1. Périmètre de la v0.2
 
-Premier EA **compilable** tournant en **analyse seule**, qui prouve trois choses sans jamais
-passer d'ordre :
-1. Il **résout et auto-vérifie** le symbole et les specs du compte (`SpecGuard`).
-2. Il classe le marché sur **deux dimensions séparées** — structure **et** volatilité (`MarketAnalyzer`).
-3. Il **journalise des signaux « papier »** (1er jet `SignalEngine`, Trend Pullback) avec
-   leur score, les deux régimes, les composantes de coût, et un **dimensionnement de risque
-   calculé sur les specs réelles du compte** — `ExecutionEngine` restant un **no-op**.
+Premier EA **compilable** tournant en **analyse seule**, qui prouve, sans jamais passer d'ordre :
+1. **Auto-vérifications au démarrage** : cohérence des paramètres **et** résolution/validation
+   du symbole et du compte (`§5`). Toute incohérence **empêche** le fonctionnement.
+2. Classification du marché sur **deux dimensions séparées** — structure **et** volatilité (`§6`).
+3. Journalisation de **signaux « papier »** déterministes (Trend Pullback, `§7`), avec un
+   **dimensionnement de risque** calculé dans la devise réelle du compte et une distinction
+   claire risque brut / risque total estimé (`§8`).
 
 Le Strategy Tester sert de **moteur de rejeu historique** ; `ExecutionEngine` étant
-neutralisé, **aucun ordre n'y est passé** (liste des trades du Tester vide — critère §12).
+neutralisé, **aucun ordre n'y est passé** (liste des trades du Tester vide — critère §13).
 
 ---
 
 ## 2. Corrections de la revue intégrées (traçabilité)
 
-| # | Correction demandée | Traitée en |
+**Révision 2 (rappel) :** risque en devise réelle · régimes séparés · coûts journalisés ·
+anti-look-ahead M1 · détection symbole hors Market Watch · conversion pips↔points · seuils
+configurables journalisés.
+
+**Révision 3 (cette version) :**
+| # | Ajustement demandé | Traité en |
 |---|---|---|
-| 1 | Risque en devise réelle du compte (`ACCOUNT_CURRENCY`/`ACCOUNT_EQUITY`, `OrderCalcProfit`) | §8 |
-| 2 | Séparer **structure** et **volatilité** (2 enums) ; EXTREME bloque, ELEVEE non | §6 |
-| 3 | Modèle de coûts : journaliser brut/spread/commission/slippage estimé/net estimé | §9 |
-| 4 | Anti-look-ahead aussi sur **M1** (bougie clôturée, `shift ≥ 1`) | §6, §7 |
-| 5 | Détection symbole : pas seulement le Market Watch + saisie explicite possible | §5 |
-| 6 | Normalisation spread points↔pips correcte selon la précision ; seuil vraiment en pips | §5 |
-| 7 | Seuils ADX/ATR/structure configurables **et journalisés** (reproductibilité) | §6, §10 |
+| 1 | Distinguer `riskGross` / `commissionEst` / `slippageEst` / `riskTotalEst` ; ne pas présenter le brut comme total | §8, §9 |
+| 2 | Ne pas supposer la commission nulle : vérifiée, indisponible, ou configurée (jamais « observée » si supposée) | §9 |
+| 3 | Formaliser mathématiquement les conditions du `SignalEngine` (déterministes, paramétrables, journalisées) | §7 |
+| 4 | Renforcer la liste anti-trading + préciser le **mécanisme** d'exécution des contrôles (sans sur-promesse) | §12 |
+| 5 | Levier configurable `InpExpectedLeverage` ; blocage si le compte ne correspond pas | §5 |
+| 6 | Validation de **cohérence des paramètres** au démarrage ; config incohérente ⇒ EA bloqué | §5 |
 
 ---
 
@@ -42,286 +46,328 @@ neutralisé, **aucun ordre n'y est passé** (liste des trades du Tester vide —
 ```
 src/Experts/APEX/APEX.mq5                 point d'entrée & orchestration
 src/Include/APEX/Types.mqh                enums & structs partagés
-src/Include/APEX/Configuration.mqh        inputs + specs résolues
+src/Include/APEX/Configuration.mqh        inputs + specs résolues + Validate() (cohérence)
 src/Include/APEX/Logger.mqh               journalisation technique + CSV
-src/Include/APEX/SpecGuard.mqh            résolution symbole + validation specs
+src/Include/APEX/SpecGuard.mqh            résolution symbole + validation specs + levier
 src/Include/APEX/SessionFilter.mqh        fenêtre horaire (heure serveur)
 src/Include/APEX/MarketAnalyzer.mqh       structure + volatilité
-src/Include/APEX/SignalEngine.mqh         Trend Pullback 1er jet + scoring
-src/Include/APEX/RiskManager.mqh          dimensionnement (dry-run) + marge
+src/Include/APEX/SignalEngine.mqh         Trend Pullback (conditions formelles) + scoring
+src/Include/APEX/RiskManager.mqh          risque (brut/total est.) + marge (dry-run)
 src/Include/APEX/ExecutionEngine.mqh      STUB no-op (journal papier, 0 API trading)
 src/Include/APEX/PerformanceTracker.mqh   journal papier + compteurs + dashboard
 ```
-**Créés (garde-fou, §11) :**
+**Créés (garde-fou + mécanisme, §12) :**
 ```
-tools/check_no_trading.ps1                échoue si une primitive de trading apparaît dans src/
-tools/check_no_trading.sh                 équivalent POSIX (CI)
+tools/check_no_trading.ps1                scanne src/, échoue si jeton de trading interdit
+tools/check_no_trading.sh                 équivalent POSIX (CI future)
+tools/githooks/pre-commit                 exécute le check ; activé via core.hooksPath
 ```
-**Modifiés (docs) :** `docs/CONFIGURATION.md` (nouveaux seuils), `docs/DECISIONS.md`,
-`CHANGELOG.md`.
-**Hors périmètre v0.2 :** `ExitManager.mqh` (break-even/trailing) — non créé.
+**Modifiés (docs) :** `docs/CONFIGURATION.md`, `docs/DECISIONS.md`, `CHANGELOG.md`.
+**Hors périmètre v0.2 :** `ExitManager.mqh` — non créé.
 
 ---
 
 ## 4. Interfaces entre modules
 
-Contrats publics (signatures MQL5 indicatives) ; les détails internes restent libres.
-
 ```mql5
 // Types.mqh
 enum StructRegime { STRUCT_HAUSSIER, STRUCT_BAISSIER, STRUCT_LATERAL, STRUCT_TRANSITION };
 enum VolRegime    { VOL_FAIBLE, VOL_NORMALE, VOL_ELEVEE, VOL_EXTREME };
+enum CostSource   { COST_UNAVAILABLE, COST_MANUAL, COST_VERIFIED };
+enum EaState      { ST_READY, ST_BLOCKED_CONFIG, ST_BLOCKED_SPECS, ST_SUSPENDED };
 
 struct SymbolSpecs { string name; int digits; double point, pip, tickValue, tickSize,
                      contractSize, volMin, volMax, volStep; long stopsLevel, freezeLevel; };
 struct AccountSpecs{ string currency; double equity; long leverage; int marginMode; };
 
 struct MarketState { StructRegime structure; VolRegime volatility;
-                     double adxM15, adxM5, atrM1, atrRatio; datetime barTime; };
+                     double adxM15, atrRatioM1, emaAlignM15, emaAlignM5; datetime barTime; };
 
-struct Signal      { int direction;            // +1 achat, -1 vente, 0 aucun
-                     double score;              // 0..100
+struct Signal      { int direction;             // +1 / -1 / 0
+                     double score;               // 0..100
                      double entry, sl, tp, rrBrut;
+                     // valeurs intermédiaires journalisées (conditions §7)
+                     double pullbackDist, swingRef, rejWickRatio, rejBodyRatio,
+                            rsiPrev, rsiCurr;
                      string reasonCode; };
 
-struct CostBreakdown { double spreadPips;       // OBSERVÉ
-                       double commission;        // OBSERVÉ (0 si non applicable)
-                       double slippagePipsEst;   // ESTIMÉ (hypothèse InpSlippageEstPips)
-                       double rrNetEst;          // ESTIMÉ, seulement si coûts dispo
-                       bool   rrNetAvailable; };
-
-struct RiskResult  { double lot, riskBudget, riskReel, margeRequise, margeLibre;
-                     bool accepte; string motifRefus; };
+struct RiskResult  { double lot, riskBudget;
+                     double riskGross;           // OrderCalcProfit (déterministe)
+                     double commissionEst; CostSource commissionSrc;
+                     double slippageEst;         // ESTIMÉ (hypothèse)
+                     double riskTotalEst; bool riskTotalAvailable;
+                     bool   flagTotalOverBudget; // riskTotalEst > budget (si dispo)
+                     double margeRequise, margeLibre;
+                     bool   accepte; string motifRefus; };
 
 // Modules (méthodes clés)
-bool Configuration::Load();                               // lit inputs + specs, remplit SymbolSpecs/AccountSpecs
-bool SpecGuard::Resolve(const string inp, string &out);   // §5
-bool SpecGuard::Validate(string &reason);                 // true si conforme, sinon BLOCKED
-MarketState MarketAnalyzer::Classify();                   // sur bougies clôturées (§6)
-bool SignalEngine::Evaluate(const MarketState &st, Signal &out); // true = signal papier (§7)
-bool RiskManager::Size(const Signal &s, RiskResult &out); // §8 ; false => motifRefus
-void ExecutionEngine::RecordPaper(const Signal&, const RiskResult&, const CostBreakdown&, const MarketState&);
-void PerformanceTracker::OnPaper(const Signal&, const RiskResult&, const CostBreakdown&);
+bool Configuration::Load();                                // lit inputs + specs
+bool Configuration::Validate(string &reason);              // §5 cohérence -> BLOCKED_CONFIG
+bool SpecGuard::Resolve(const string inp, string &out);    // §5
+bool SpecGuard::Validate(const AccountSpecs &a, string &reason); // §5 (dont levier)
+MarketState MarketAnalyzer::Classify();                    // §6, bougies clôturées
+bool SignalEngine::Evaluate(const MarketState &st, Signal &out); // §7
+bool RiskManager::Size(const Signal &s, RiskResult &out);  // §8
+void ExecutionEngine::RecordPaper(const Signal&, const RiskResult&, const MarketState&); // no-op trading
+void PerformanceTracker::OnPaper(const Signal&, const RiskResult&);
 bool SessionFilter::IsTradingWindow(datetime serverTime);
 ```
 
-**Flux d'orchestration (`APEX.mq5`) :**
-`OnInit` → `Configuration.Load` → `SpecGuard.Resolve`+`Validate` (sinon `BLOCKED_SPECS`, stop).
-`OnTick` → détecte **nouvelle bougie M1** → `SessionFilter` → `MarketAnalyzer.Classify` →
-si `structure ∈ {HAUSSIER,BAISSIER}` **et** `volatility != VOL_EXTREME` → `SignalEngine.Evaluate`
+**Flux (`APEX.mq5`) :** `OnInit` → `Configuration.Load` → `Configuration.Validate`
+(sinon `BLOCKED_CONFIG`) → `SpecGuard.Resolve`+`Validate` (sinon `BLOCKED_SPECS`).
+`OnTick` → nouvelle bougie M1 → `SessionFilter` → `MarketAnalyzer.Classify` → si
+`structure ∈ {HAUSSIER,BAISSIER}` **et** `volatility != VOL_EXTREME` → `SignalEngine.Evaluate`
 → `RiskManager.Size` → `ExecutionEngine.RecordPaper` → `PerformanceTracker.OnPaper`.
-**Aucune branche de ce flux n'atteint une fonction de trading.**
+**Aucune branche n'atteint une fonction de trading.**
 
 ---
 
-## 5. `SpecGuard` — résolution du symbole & specs (corrections 5 & 6)
+## 5. Auto-vérifications au démarrage
 
-**Résolution du symbole (ordre de priorité) :**
-1. Si `InpSymbol` est renseigné → l'utiliser tel quel ; `SymbolSelect(InpSymbol, true)` pour
-   l'ajouter au Market Watch si besoin. Échec → `BLOCKED_SPECS`.
-2. Sinon, **énumérer tous les symboles du broker** via `SymbolsTotal(false)` / `SymbolName(i,false)`
-   (pas seulement le Market Watch), repérer les candidats dont le nom contient `EURUSD`.
-   - 1 candidat → le sélectionner.
-   - plusieurs candidats → **exiger `InpSymbol`** (on n'en devine pas un) → `BLOCKED_SPECS`.
+### 5.1 Cohérence des paramètres — `Configuration::Validate` (ajustement 6)
+Config incohérente ⇒ état **`BLOCKED_CONFIG`**, message nommant la règle violée, **0 signal**.
+Règles (toutes vérifiées, échec = blocage) :
+- `0 < InpRiskPercent ≤ InpRiskPercentCap` (cap de garde, défaut 2 %).
+- `InpMaxDailyLossPercent ≥ InpRiskPercent`.
+- `InpADX_RangeMax < InpADX_TrendMin`.
+- `0 < InpVol_FaibleMax < InpVol_NormaleMax < InpVol_ExtremeMin`.
+- `InpATR_Period > 0` ; `InpVol_ATR_MA_Period ≥ InpATR_Period`.
+- `0 ≤ InpScoreMin ≤ 100` ; `InpMinRR > 0` ; `InpTP_RR > 0`.
+- `0 < InpRejWickMinRatio ≤ 1` ; `0 < InpRejBodyMinRatio ≤ 1` ; `InpRejMinRangeATR > 0`.
+- `0 < InpRSI_PullbackMax < 50 < InpRSI_PullbackMin < 100`.
+- `InpStruct_FractalDepth ≥ 1` ; `InpStruct_LookbackBars > 2×InpStruct_FractalDepth`.
+- périodes EMA strictement croissantes : `InpEMA_Fast < InpEMA_Mid < InpEMA_Slow`.
 
-**Normalisation pips↔points (correction 6) :**
+### 5.2 Résolution du symbole (révision 2, rappel)
+1. `InpSymbol` renseigné → l'utiliser (`SymbolSelect(..., true)`) ; échec → `BLOCKED_SPECS`.
+2. sinon énumération de **tous** les symboles (`SymbolsTotal(false)`/`SymbolName(i,false)`),
+   candidats contenant `EURUSD` : 1 → sélectionné ; plusieurs → exiger `InpSymbol` → `BLOCKED_SPECS`.
+Conversion pips↔points : `pipFactor = (digits==3||digits==5)?10:1` ; `pip = point*pipFactor`.
+
+### 5.3 Validation des specs & du levier (ajustement 5)
+Lecture dynamique de toutes les specs. Contrôles : `tickValue>0`, `volStep>0`, `volMin>0`,
+`stopsLevel`/`freezeLevel` lisibles, `SYMBOL_TRADE_MODE == SYMBOL_TRADE_MODE_FULL`.
+**Levier :** comparer `ACCOUNT_LEVERAGE` à **`InpExpectedLeverage` (défaut 100)** → si différent,
+**`BLOCKED_SPECS`** avec message explicite. `ACCOUNT_CURRENCY` et `ACCOUNT_EQUITY` lues et journalisées.
+
+---
+
+## 6. `MarketAnalyzer` — structure & volatilité (deux dimensions)
+
+**Sorties indépendantes :** `StructRegime` (HAUSSIER/BAISSIER/LATERAL/TRANSITION) et
+`VolRegime` (FAIBLE/NORMALE/ELEVEE/EXTREME). Jamais fusionnées.
+**Anti-look-ahead :** M15, M5 **et M1** sur bougies **clôturées** (`shift ≥ 1`). Classification
+à chaque **nouvelle bougie M1**.
+
+**Structure** (seuils journalisés) :
+- `HAUSSIER` : EMA9>EMA20>EMA50 (M15 & M5) **et** `ADX_M15 ≥ InpADX_TrendMin`. `BAISSIER` : miroir.
+- `LATERAL` : `ADX_M15 ≤ InpADX_RangeMax` **et** prix borné autour de l'EMA20 (canal ATR, `InpStruct_LookbackBars`).
+- `TRANSITION` : aucune des conditions ne tranche (EMA entremêlées, désaccord M15/M5, ADX entre les deux seuils).
+
+**Volatilité** via `atrRatio = ATR(M1) / MM(ATR, InpVol_ATR_MA_Period)` :
+`FAIBLE` si `< InpVol_FaibleMax` ; `NORMALE` si `< InpVol_NormaleMax` ; `ELEVEE` si `< InpVol_ExtremeMin` ;
+`EXTREME` si `≥ InpVol_ExtremeMin`. **EXTREME bloque** l'émission ; **ELEVEE ne bloque pas** (journalisée).
+
+---
+
+## 7. `SignalEngine` (Trend Pullback) — conditions formelles (ajustement 3)
+
+Toutes les conditions sont **déterministes, paramétrables et journalisées**. Évaluées sur
+bougies **clôturées** ; le déclencheur M1 utilise `shift = 1` (dernière bougie close).
+Soit `d = +1` si `HAUSSIER`, `d = -1` si `BAISSIER` (sinon abstention).
+
+**(A) Retracement vers l'EMA20 (M5, index 1) :**
+- Haussier : `low_M5[1] ≤ EMA20_M5[1] + InpPullbackTolATR·ATR_M5[1]` **et** `close_M5[1] ≥ EMA20_M5[1]`.
+- Baissier : `high_M5[1] ≥ EMA20_M5[1] − InpPullbackTolATR·ATR_M5[1]` **et** `close_M5[1] ≤ EMA20_M5[1]`.
+
+**(B) Cassure de structure (invalidation)** — swings par fractales (`InpStruct_FractalDepth`
+de chaque côté) sur `InpStruct_LookbackBars` (M5) :
+- `swingLow*` = dernier creux fractal ; `swingHigh*` = dernier sommet fractal.
+- Haussier : structure **intacte** si `low_M5[1] > swingLow*` ; **cassée** (⇒ rejet du signal) si `close_M5[1] < swingLow*`.
+- Baissier : miroir avec `swingHigh*`.
+
+**(C) Bougie de rejet (M1, index 1) :**
+- `range = high[1]−low[1]`, exiger `range ≥ InpRejMinRangeATR·ATR_M1[1]`.
+- `body = |close[1]−open[1]|`, exiger `body ≥ InpRejBodyMinRatio·range`.
+- `lowerWick = min(open[1],close[1])−low[1]` ; `upperWick = high[1]−max(open[1],close[1])`.
+- Haussier : `close[1] > open[1]` **et** `lowerWick ≥ InpRejWickMinRatio·range`.
+- Baissier : `close[1] < open[1]` **et** `upperWick ≥ InpRejWickMinRatio·range`.
+
+**(D) RSI repart du bon côté (M1, index 1 & 2) :**
+- Haussier : `RSI_M1[2] ≤ InpRSI_PullbackMax` **et** `RSI_M1[1] > RSI_M1[2]`.
+- Baissier : `RSI_M1[2] ≥ InpRSI_PullbackMin` **et** `RSI_M1[1] < RSI_M1[2]`.
+
+**Émission du signal** si et seulement si : structure ∈ {HAUSSIER,BAISSIER} · volatilité ≠ EXTREME ·
+(A) · (B intacte) · (C) · (D). Puis :
+- `SL` = (haussier) `min(low_M1[1], low_M5[1]) − InpSL_ATR_Mult·ATR_M1[1]`, respectant `stopsLevel` ;
+  baissier : miroir. `entry` = `close_M1[1]` (référence ; **aucun ordre**). `TP = entry + d·InpTP_RR·|entry−SL|`.
+- `rrBrut = |TP−entry| / |entry−SL|`.
+- **Score /100** = somme pondérée (poids `InpW_*` configurables et journalisés) de : alignement
+  de structure, qualité de structure (distance au swing, ADX), momentum (pente RSI), qualité du
+  retracement (proximité EMA20), **rrBrut**, qualité d'exécution (marge de spread).
+- **Accepté** si `score ≥ InpScoreMin` **et** `rrBrut ≥ InpMinRR` **et** `spreadPips ≤ InpMaxSpreadPips`.
+
+Chaque condition (A–D) et chaque valeur intermédiaire sont écrites au journal, y compris en cas d'abstention.
+
+---
+
+## 8. Risque & marge — règles exactes (ajustements 1 & 2)
+
+Tout est calculé **dans `ACCOUNT_CURRENCY`** ; budget = fraction de l'équité ⇒ **invariant** USD/cent.
+
 ```
-pipFactor = (digits == 3 || digits == 5) ? 10 : 1;   // cotation fractionnaire
-pip       = point * pipFactor;                        // valeur d'un pip en prix
-spreadPips = (Ask - Bid) / pip;                       // spread réellement en pips
-```
-`InpMaxSpreadPips` est donc comparé à `spreadPips` — exprimé en **vrais pips**, quel que
-soit le nombre de digits. Toutes les distances « en pips » (SL, TP, seuils) passent par `pip`.
+equity  = AccountInfoDouble(ACCOUNT_EQUITY);
+budget  = (InpRiskPercent/100.0) * equity;          // devise du compte
+type    = (dir>0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
 
-**Validation :** `tickValue>0`, `volStep>0`, `volMin>0`, `stopsLevel/freezeLevel` lisibles,
-`SYMBOL_TRADE_MODE == SYMBOL_TRADE_MODE_FULL`, `ACCOUNT_LEVERAGE` lu et recoupé (= 100).
-Toute anomalie → `BLOCKED_SPECS` + message clair + **0 signal**.
-
----
-
-## 6. `MarketAnalyzer` — deux dimensions séparées (corrections 2, 4, 7)
-
-**Sorties indépendantes** (jamais fusionnées) :
-- `StructRegime` : `HAUSSIER`, `BAISSIER`, `LATERAL`, `TRANSITION`.
-- `VolRegime` : `FAIBLE`, `NORMALE`, `ELEVEE`, `EXTREME`.
-
-Un marché peut être `HAUSSIER` + `ELEVEE`, ou `BAISSIER` + `FAIBLE`, etc.
-
-**Anti-look-ahead (correction 4) :** M15, M5 **et M1** sont lus sur **bougies clôturées**
-(`shift ≥ 1`). Aucune classification ni aucun signal n'est tiré d'une bougie en formation.
-La classification se fait à chaque **nouvelle bougie M1**.
-
-**Structure (seuils configurables & journalisés) :**
-- `HAUSSIER` : EMA9 > EMA20 > EMA50 (M15 & M5) **et** `ADX(M15) ≥ InpADX_TrendMin`.
-- `BAISSIER` : miroir.
-- `LATERAL` : `ADX(M15) ≤ InpADX_RangeMax` **et** prix contenu autour de l'EMA20 dans un
-  canal borné par l'ATR sur `InpStruct_LookbackBars`.
-- `TRANSITION` : les conditions ci-dessus ne tranchent pas (EMA entremêlées, désaccord M15/M5,
-  ADX entre `InpADX_RangeMax` et `InpADX_TrendMin`).
-
-**Volatilité** via `atrRatio = ATR14(M1) / MM(ATR14, InpVol_ATR_MA_Period)` :
-- `FAIBLE` : `atrRatio < InpVol_FaibleMax`
-- `NORMALE` : `< InpVol_NormaleMax`
-- `ELEVEE` : `< InpVol_ExtremeMin`
-- `EXTREME` : `≥ InpVol_ExtremeMin`
-
-**Règle d'abstention :** `VOL_EXTREME` **bloque** l'émission de signal ; `VOL_ELEVEE`
-**n'empêche pas** l'intervention (elle sera seulement journalisée, et pourra moduler le
-dimensionnement dans une version ultérieure). Tous les seuils ci-dessus sont **écrits au
-journal au démarrage** (reproductibilité — correction 7).
-
----
-
-## 7. `SignalEngine` (Trend Pullback, 1er jet) — corrections 3 & 4
-
-Émet un signal **uniquement** si `structure ∈ {HAUSSIER, BAISSIER}` **et** `volatility != EXTREME`.
-Sinon : **abstention journalisée** (avec le motif).
-
-**Règles (brouillon, à valider par ChatGPT) :**
-- Direction = sens de la structure.
-- Retracement vers l'EMA20 (M5) sans cassure de structure.
-- **Déclencheur M1 sur bougie clôturée** (`shift ≥ 1`) : bougie de rejet + RSI repartant du bon côté.
-- SL = `InpSL_ATR_Mult` × ATR sous le creux (plancher = `stopsLevel`).
-- TP = `InpTP_RR` × distance SL → **`rrBrut`**.
-- **Score /100** (pondérations configurables) sur : alignement de structure, qualité de
-  structure, momentum, qualité du retracement, **R:R brut**, et qualité d'exécution (spread observé).
-  → Le scoring utilise le **R:R brut**, pas une estimation nette (correction 3).
-
-**Émission si :** `score ≥ InpScoreMin` **et** `rrBrut ≥ InpMinRR` **et** `spreadPips ≤ InpMaxSpreadPips`.
-
----
-
-## 8. Règles exactes de calcul du risque et de la marge (correction 1)
-
-Tout est calculé **dans `ACCOUNT_CURRENCY`** ; on ne suppose jamais des USD et on ne convertit
-rien « à la main ». En exprimant le budget comme une **fraction de l'équité** et la perte via
-`OrderCalcProfit` (toutes deux dans la devise du compte), le calcul est **invariant** au fait
-que le compte soit libellé en USD ou en cents.
-
-```
-devise  = AccountInfoString(ACCOUNT_CURRENCY);          // lu, journalisé
-equity  = AccountInfoDouble(ACCOUNT_EQUITY);            // dans 'devise'
-budget  = (InpRiskPercent / 100.0) * equity;            // budget de risque, même devise
-
-type    = (signal.direction > 0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
-
-// perte théorique pour le volume minimum (OrderCalcProfit renvoie dans ACCOUNT_CURRENCY) :
-OrderCalcProfit(type, symbol, volMin, signal.entry, signal.sl, pnlMin);
+// --- 1) RISQUE BRUT (déterministe) ---
+OrderCalcProfit(type, symbol, volMin, entry, sl, pnlMin);
 lossMin = MathAbs(pnlMin);
-if (lossMin > budget)               -> REFUS: "REFUS_RISQUE_MIN_LOT";
+if (lossMin > budget)            -> accepte=false; motif="REFUS_RISQUE_MIN_LOT";
 
-// volume candidat (la perte est linéaire en volume) :
 volCand = budget * volMin / lossMin;
+vol = clamp(MathFloor(volCand/volStep)*volStep, volMin, volMax);
+OrderCalcProfit(type, symbol, vol, entry, sl, pnl);
+riskGross = MathAbs(pnl);
+while (riskGross > budget && vol-volStep >= volMin) { vol-=volStep; recalc riskGross; }
+if (riskGross > budget)          -> accepte=false; motif="REFUS_RISQUE";
 
-// normalisation VERS LE BAS au pas, puis bornage :
-vol = MathFloor(volCand / volStep) * volStep;
-vol = clamp(vol, volMin, volMax);
+// --- 2) COMMISSION (jamais supposée — ajustement 2) ---
+if (InpCommissionPerLotPerSide <  0) { commissionSrc=COST_UNAVAILABLE; commissionEst=0; }
+else                                 { commissionSrc=COST_MANUAL;
+                                       commissionEst = InpCommissionPerLotPerSide * vol * 2; } // 2 côtés
+// (COST_VERIFIED seulement si lu de conditions broker vérifiées)
 
-// risque RÉEL après normalisation, revérifié :
-OrderCalcProfit(type, symbol, vol, signal.entry, signal.sl, pnlReel);
-riskReel = MathAbs(pnlReel);
-while (riskReel > budget && vol - volStep >= volMin) { vol -= volStep; recalpnl; }
-if (riskReel > budget)              -> REFUS: "REFUS_RISQUE";
+// --- 3) SLIPPAGE (toujours ESTIMÉ) ---
+slippageEst = InpSlippageEstPips * pip_value_per_lot * vol;   // hypothèse étiquetée
 
-// marge OBLIGATOIRE :
+// --- 4) RISQUE TOTAL ESTIMÉ (si données dispo) ---
+riskTotalAvailable = (commissionSrc != COST_UNAVAILABLE);
+riskTotalEst = riskTotalAvailable ? (riskGross + commissionEst + slippageEst) : NaN;
+flagTotalOverBudget = (riskTotalAvailable && riskTotalEst > budget);
+if (InpEnforceTotalRiskBudget && flagTotalOverBudget)  -> accepte=false; motif="REFUS_RISQUE_TOTAL";
+
+// --- 5) MARGE (obligatoire) ---
 OrderCalcMargin(type, symbol, vol, entryPrice, marge);
-margeLibre = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
-if (marge > margeLibre)             -> REFUS: "REFUS_MARGE";
-
-// sinon : accepté (en v0.2 : journalisé, PAS exécuté)
+if (marge > AccountInfoDouble(ACCOUNT_MARGIN_FREE)) -> accepte=false; motif="REFUS_MARGE";
 ```
-`OrderCalcProfit` et `OrderCalcMargin` sont des fonctions de **calcul** (aucun ordre envoyé) —
-autorisées et distinctes des primitives de trading interdites (§11).
+- **`riskGross` n'est pas présenté comme le risque réel total.** Le risque total réel inclut
+  commission et slippage, estimés et étiquetés comme tels.
+- **Dimensionnement** : sur `riskGross ≤ budget` (déterministe). `riskTotalEst > budget` ⇒ **flag
+  journalisé** ; refus seulement si `InpEnforceTotalRiskBudget = true` (défaut **false** en v0.2,
+  le modèle de coûts étant incomplet — voir §15, décision ouverte).
+- `OrderCalcProfit`/`OrderCalcMargin` = fonctions de **calcul**, sur liste blanche (§12).
 
 ---
 
-## 9. Modèle de coûts v0.2 (correction 3)
+## 9. Modèle de coûts v0.2 — journalisation (ajustements 1 & 2)
 
-On **journalise distinctement**, sans présenter une estimation comme une mesure :
-| Champ | Nature | Source |
+| Champ | Nature | Source / règle |
 |---|---|---|
 | `rrBrut` | mesuré | SL/TP du signal |
-| `spreadPips` | **observé** | `(Ask-Bid)/pip` à l'instant du signal |
-| `commission` | **observé** | specs du compte (0 si non applicable en Standard Cent) |
-| `slippagePipsEst` | **estimé** | hypothèse `InpSlippageEstPips` (étiquetée « hypothèse ») |
-| `rrNetEst` | **estimé** | calculé **seulement si** spread (+commission) disponibles ; marqué « estimé » |
+| `spreadPips` | **observé** | `(Ask−Bid)/pip` à l'instant du signal |
+| `commissionEst` + `commissionSrc` | **selon source** | `UNAVAILABLE` si `InpCommissionPerLotPerSide<0` ; `MANUAL` si configurée ; `VERIFIED` si lue de conditions broker vérifiées. **Jamais « observée » si supposée.** |
+| `slippageEst` | **estimé** | hypothèse `InpSlippageEstPips` (étiquetée « hypothèse ») |
+| `riskGross` | **déterministe** | `OrderCalcProfit` |
+| `riskTotalEst` | **estimé** | `riskGross + commissionEst + slippageEst`, **seulement si** `commissionSrc != UNAVAILABLE` |
 
-Le modèle de coûts **complet** (slippage mesuré, délais) reste reporté à v0.5. En v0.2, aucune
-décision n'utilise `rrNetEst` ; le scoring reste sur `rrBrut`.
-
----
-
-## 10. Journalisation & reproductibilité (correction 7)
-- `apex_specs_AAAAMMJJ.csv` : rapport `SpecGuard` (symbole résolu, toutes les specs, devise,
-  levier) **+ tous les seuils de configuration** (ADX, ATR, structure, scoring, risque).
-- `apex_paper_AAAAMMJJ.csv` : une ligne par signal/abstention — horodatage serveur + offset
-  GMT, structure, volatilité (+ `adx`, `atrRatio`), signal, score, `rrBrut`, bloc coûts,
-  `RiskResult` (lot, budget, risque réel, marge), motif d'entrée/abstention/refus.
-- **Déterminisme :** mêmes entrées ⇒ même journal (aucune source non déterministe dans la décision).
+La commission **n'est pas supposée nulle** : par défaut `InpCommissionPerLotPerSide = -1`
+(⇒ `UNAVAILABLE`) tant que les conditions réelles d'Exness Standard Cent ne sont pas vérifiées.
 
 ---
 
-## 11. Preuve architecturale : la v0.2 **ne peut pas** envoyer d'ordre
-
-Ce n'est pas qu'un paramètre désactivé — c'est une **impossibilité structurelle**, vérifiable :
-
-1. **Absence de toute primitive de trading dans le code.** La v0.2 n'inclut **pas**
-   `<Trade/Trade.mqh>`, ne déclare **aucun** objet `CTrade`, et ne contient **aucun** appel à
-   `OrderSend`, `OrderSendAsync`, `PositionOpen`, `PositionClose`, `PositionModify`,
-   `PositionClosePartial`. Ces fonctions n'existent **nulle part** dans `src/`. On ne peut pas
-   envoyer un ordre avec du code qui n'existe pas.
-2. **`ExecutionEngine` = stub.** Ses méthodes n'écrivent que dans le journal papier ; leur corps
-   ne référence aucune API de trading.
-3. **Garde-fou vérifiable et automatisé.** `tools/check_no_trading.ps1` (et `.sh` pour la CI)
-   échoue si l'un des jetons interdits ci-dessus apparaît dans `src/`. Le build/commit est
-   rejeté le cas échéant. → **preuve reproductible**, exécutable par n'importe qui, pas une promesse.
-   (Les fonctions de **calcul** `OrderCalcProfit`/`OrderCalcMargin` sont explicitement sur liste
-   blanche : elles n'envoient rien.)
-4. **Secondaire** (défense en profondeur, non suffisant à lui seul) : `InpMode = ANALYSE_SEULE`
-   et `InpTradingEnabled = false`. Mais même AutoTrading activé par erreur, **aucun chemin de
-   code n'atteint une fonction de trading** (point 1).
+## 10. Journalisation & reproductibilité
+- `apex_specs_AAAAMMJJ.csv` : symbole résolu, specs, devise, équité, levier (réel vs attendu),
+  **+ tous les seuils** (structure, volatilité, scoring, risque, conditions signal) — reproductibilité.
+- `apex_paper_AAAAMMJJ.csv` : une ligne par signal/abstention — horodatage serveur + GMT, structure,
+  volatilité (`adx`, `atrRatio`), conditions (A–D) + valeurs, signal, score, `rrBrut`, bloc coûts,
+  bloc risque (`riskGross`, `commissionSrc`, `slippageEst`, `riskTotalEst`, flags), motif.
+- **Déterminisme** : mêmes entrées ⇒ même journal.
 
 ---
 
-## 12. Critères de validation de la v0.2 (portes Go → v0.3)
-
-1. **Compilation** — MetaEditor : **0 erreur, 0 warning** (log joint).
-2. **Preuve « 0 ordre »** — `tools/check_no_trading` passe (aucune primitive de trading dans `src/`) ;
-   après rejeu Tester, **liste des trades du Tester vide**.
-3. **Auto-vérification des specs** — specs exactes affichées ; `InpSymbol` volontairement faux ⇒
-   `BLOCKED_SPECS` + 0 signal ; résolution testée **dans les deux voies** (explicite *et*
-   énumération hors Market Watch) ; `ACCOUNT_LEVERAGE` = 100 ; `ACCOUNT_CURRENCY` journalisée.
-4. **Risque correct** — pour tout signal accepté, `riskReel ≤ budget` ; le refus
-   `REFUS_RISQUE_MIN_LOT` se déclenche quand attendu ; `REFUS_MARGE` opérationnel ; aucun montant
-   codé en USD. Conversion **pips↔points** vérifiée sur une cotation 5 digits.
-5. **Régimes (2 dimensions)** — recoupement visuel sur ≥ 3 segments typés ; `VOL_EXTREME` bloque,
-   `VOL_ELEVEE` ne bloque pas ; seuils présents dans le journal.
-6. **Signaux papier** — CSV bien formé ; signaux seulement en structure `HAUSSIER/BAISSIER` et
-   `volatility != EXTREME` ; coûts journalisés avec étiquettes **observé/estimé** ; scoring sur `rrBrut`.
-7. **Déterminisme** — mêmes entrées ⇒ même journal.
+## 11. Structures de données
+Voir §4 (`MarketState`, `Signal`, `RiskResult`, enums). Les valeurs intermédiaires des conditions
+(A–D) et les composantes de coût/risque sont toutes persistées.
 
 ---
 
-## 13. Hors périmètre v0.2
+## 12. Preuve architecturale « 0 ordre » + mécanisme d'exécution des contrôles (ajustement 4)
+
+**Impossibilité structurelle, pas un simple flag.**
+
+**Jetons interdits dans `src/` (le check échoue si l'un apparaît) :**
+- Inclusions : `#include <Trade/` (toute la bibliothèque de trading), `CTrade`, `CExpertTrade`.
+- Structures : `MqlTradeRequest`, `MqlTradeResult`, `MqlTradeCheckResult`, `MqlTradeTransaction`.
+- Fonctions : `OrderSend`, `OrderSendAsync`.
+- Actions : `TRADE_ACTION_DEAL`, `TRADE_ACTION_PENDING`, `TRADE_ACTION_SLTP`,
+  `TRADE_ACTION_MODIFY`, `TRADE_ACTION_REMOVE`, `TRADE_ACTION_CLOSE_BY`.
+
+**Liste blanche (calcul pur, autorisé) :** `OrderCalcProfit`, `OrderCalcMargin`.
+
+**Mécanisme réel d'exécution des contrôles (sans sur-promesse) :**
+- `tools/check_no_trading.ps1` / `.sh` : scanne **uniquement `src/`** (donc la liste de jetons
+  vivant dans `tools/` ne se déclenche pas elle-même), renvoie un code d'erreur + `fichier:ligne`
+  si un jeton interdit est trouvé.
+- **Pré-commit Git** : `tools/githooks/pre-commit` exécute le check. Il faut l'**activer une fois** :
+  ```powershell
+  git config core.hooksPath tools/githooks
+  ```
+  ⚠️ **Tant que cette commande n'a pas été exécutée, le hook ne bloque pas les commits.** Je ne
+  prétends donc pas qu'il bloque « automatiquement » : l'activation est une étape explicite, livrée
+  avec la v0.2 et documentée.
+- **Avant chaque compilation** : exécuter le check manuellement (commande fournie au README).
+- **CI** : il n'existe **pas encore** de CI (dépôt local, sans remote). Le `.sh` est prêt à être
+  branché le jour où une CI/un remote sera ajouté ; d'ici là, le hook + l'exécution manuelle sont
+  les mécanismes effectifs.
+
+**Défense en profondeur (secondaire) :** `InpMode = ANALYSE_SEULE`, `InpTradingEnabled = false`
+— mais le point 1 (absence de code) reste la garantie primaire.
+
+---
+
+## 13. Critères de validation de la v0.2 (portes Go → v0.3)
+1. **Compilation** : MetaEditor **0 erreur / 0 warning** (log joint).
+2. **Preuve « 0 ordre »** : `check_no_trading` passe sur `src/` (liste étendue §12) ; hook pré-commit
+   **activé et testé** (un commit introduisant un jeton interdit est refusé) ; trades Tester = **0**.
+3. **Cohérence des paramètres** : une config incohérente (ex. `ADX_RangeMax ≥ ADX_TrendMin`)
+   déclenche `BLOCKED_CONFIG` + 0 signal.
+4. **Specs & levier** : specs exactes ; `InpSymbol` faux ⇒ `BLOCKED_SPECS` ; résolution testée dans
+   les **deux voies** ; `ACCOUNT_LEVERAGE ≠ InpExpectedLeverage` ⇒ `BLOCKED_SPECS` ; devise/équité journalisées.
+5. **Risque** : pour tout signal accepté `riskGross ≤ budget` ; `REFUS_RISQUE_MIN_LOT`/`REFUS_MARGE`
+   opérationnels ; `commissionSrc` correct (jamais « observé » si supposé) ; `riskTotalEst` calculé
+   seulement si dispo ; `flagTotalOverBudget` correct ; conversion pips↔points vérifiée (5 digits).
+6. **Régimes** : recoupement visuel sur ≥ 3 segments typés ; EXTREME bloque, ELEVEE non ; seuils au journal.
+7. **Signaux formels** : conditions (A–D) reproductibles et journalisées ; signaux seulement en
+   structure directionnelle et hors EXTREME ; scoring sur `rrBrut`.
+8. **Déterminisme** : mêmes entrées ⇒ même journal.
+
+---
+
+## 14. Hors périmètre v0.2
 Exécution d'ordres (même simulée), break-even/trailing, métriques de backtest & portes
-PF/expectancy, walk-forward/Monte Carlo, Range Mean Reversion, filtre news, modèle de coûts
-complet. → **v0.4 et au-delà.**
+PF/expectancy, walk-forward/Monte Carlo, Range Mean Reversion, filtre news, modèle de coûts complet,
+CI distante. → **v0.4 et au-delà.**
 
 ---
 
-## 14. Ce qu'il reste à vérifier dans MT5 (procédure)
-1. **Nom exact du symbole** (Market Watch → clic droit → *Symboles* → Forex → EUR/USD).
-2. **Spécifications** (clic droit → *Spécification*) : contrat, volumes min/max/pas, valeur &
-   taille du tick, stops level, freeze level, digits.
-3. **Fuseau serveur** (offset GMT). 4. **Ticks réels** (jusqu'où ils remontent).
-5. **Compte démo** Standard Cent disponible ?
-> Ces valeurs calent `SpecGuard` et le réalisme des tests ; l'EA les relit dynamiquement.
+## 15. Décisions restant à prendre (avant validation finale)
+1. **Commission Exness Standard Cent** : valeur réelle à vérifier, ou confirmer « indisponible »,
+   ou fixer manuellement `InpCommissionPerLotPerSide`. (Par défaut : `UNAVAILABLE`.)
+2. **`InpEnforceTotalRiskBudget`** : en v0.2, refuser si `riskTotalEst > budget`, ou seulement
+   flaguer ? (Proposition : flaguer en v0.2, activer le refus en v0.5 quand le modèle de coûts sera complet.)
+3. **Valeurs par défaut des seuils** à valider : ADX (20 / 18), ratios ATR volatilité (0,70 / 1,30 / 2,00),
+   rejet (`WickMinRatio` 0,50 · `BodyMinRatio` 0,20 · `MinRangeATR` 0,5), RSI (`PullbackMax` 45 / `PullbackMin` 55),
+   `PullbackTolATR` 0,10, `FractalDepth` 2, `LookbackBars` 20, `SlippageEstPips` 0,5.
+4. **Fenêtre de session** (heures serveur) : dépend du **fuseau serveur** à récupérer (étape 2 du workflow).
+5. **Politique `VOL_ELEVEE`** : journaliser seulement (v0.2), ou moduler la taille/score plus tard ?
+6. **Dashboard** : champs exacts, ou le reporter en v0.3 ?
+7. **Nom exact du symbole + specs réelles** : à récupérer via MT5 (étapes 2–3 du workflow) avant implémentation.
 
 ---
 
-## 15. Prochaine action
-À ta **validation explicite** de ce plan révisé (idéalement avec le **nom exact du symbole**),
-j'implémente la v0.2 dans l'ordre : `Types`/`Configuration`/`Logger` → `SpecGuard` →
-`MarketAnalyzer` → `RiskManager` → `SignalEngine` → `ExecutionEngine (stub)` →
-`PerformanceTracker`, + `tools/check_no_trading`, compilation **0/0**, puis rejeu Tester en
-analyse seule. **Toujours 0 ordre.**
+## 16. Prochaine action
+À ta **validation finale** de cette révision 3, on suit l'ordre convenu : (1) plan validé →
+(2) connexion Exness/MT5 + récupération du nom exact du symbole et des specs → (3) vérification des
+paramètres réels (devise, équité, levier, contrat, tick value, volumes, spread) → (4) **autorisation**
+de l'implémentation. Ensuite seulement j'écris le code, en analyse seule, **0 ordre**.

@@ -54,8 +54,26 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
   + garde-fou `tools/check_no_trading` (échoue si présence) ; pas seulement un flag. · ✅
 - Plan révisé : `docs/PLAN-v0.2.md` (révision 2) — **en attente de validation explicite**.
 
-## Décisions en attente
-- Nom **exact** du symbole EUR/USD et **fuseau serveur** (offset GMT) — à relever dans MT5.
-- Profondeur réelle des **ticks réels** Exness (impacte les fenêtres de backtest).
-- Disponibilité d'un **compte démo** Standard Cent.
-- Validation explicite (ChatGPT) du `PLAN-v0.2.md` révisé avant implémentation.
+## 2026-12-03 — revue stratégique #2 (plan v0.2 révision 3)
+6 ajustements supplémentaires intégrés dans `PLAN-v0.2.md` :
+- **Risque brut vs total estimé** : `riskGross` (OrderCalcProfit) distinct de `commissionEst`,
+  `slippageEst`, `riskTotalEst` ; le brut n'est jamais présenté comme le risque total réel. · ✅
+- **Commission non supposée** : `InpCommissionPerLotPerSide = -1` (indisponible) par défaut ;
+  jamais étiquetée « observée » si supposée. · ✅
+- **Conditions du SignalEngine formalisées** (déterministes, paramétrables, journalisées) :
+  retracement EMA20 (A), cassure de structure par fractales (B), bougie de rejet (C), RSI (D). · ✅
+- **Anti-trading renforcé** : + `MqlTradeRequest/Result`, `CTrade`, includes `<Trade/>`,
+  `OrderSend(Async)`, `TRADE_ACTION_*` ; mécanisme réel = script + hook pré-commit activé via
+  `core.hooksPath` (sans prétendre qu'il bloque avant activation). · ✅
+- **Levier configurable** `InpExpectedLeverage = 100` ; blocage si le compte diffère. · ✅
+- **Validation de cohérence des paramètres** au démarrage (`BLOCKED_CONFIG`). · ✅
+- Ajout d'un **document de contexte** (`docs/CONTEXTE-PROJET.md`) pour réamorcer une discussion ChatGPT.
+- Plan `docs/PLAN-v0.2.md` **révision 3** — en attente de **validation finale**.
+
+## Décisions en attente (voir §15 du plan v0.2)
+- Validation finale (ChatGPT) de la révision 3 du plan.
+- Commission réelle Exness Standard Cent (ou confirmer indisponible / configurer).
+- `InpEnforceTotalRiskBudget` : refus vs flag en v0.2.
+- Valeurs par défaut des seuils (ADX/ATR/rejet/RSI/fractales) à valider.
+- Nom **exact** du symbole + specs réelles + **fuseau serveur** (offset GMT) — à relever dans MT5.
+- Profondeur des **ticks réels** et disponibilité d'un **compte démo** Standard Cent.

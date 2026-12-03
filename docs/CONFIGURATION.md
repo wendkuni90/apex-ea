@@ -11,6 +11,7 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMagicNumber` | ulong | 20260101 | identifiant des positions de l'EA |
 | `InpMode` | enum | `ANALYSE_SEULE` | `ANALYSE_SEULE` / `BACKTEST` / `DEMO` / `REEL` |
 | `InpTradingEnabled` | bool | false | garde-fou réel (doit être explicitement activé) |
+| `InpExpectedLeverage` | long | 100 | levier attendu ; si `ACCOUNT_LEVERAGE` diffère ⇒ `BLOCKED_SPECS` |
 
 ## Unités de temps (multi-timeframe)
 | Paramètre | Type | Défaut | Rôle |
@@ -29,6 +30,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMaxConsecutiveLosses` | int | 4 | suspension après N pertes d'affilée |
 | `InpMaxTradesPerDay` | int | 6 | plafond de fréquence |
 | `InpLotCapManual` | double | 0 | 0 = pas de plafond manuel (specs dynamiques) |
+| `InpRiskPercentCap` | double | 2.0 | plafond de garde : `InpRiskPercent` > ce cap ⇒ `BLOCKED_CONFIG` |
+| `InpEnforceTotalRiskBudget` | bool | false | si true, refuse quand `riskTotalEst > budget` ; sinon flag journalisé (v0.2 : false) |
 
 ## MarketAnalyzer — indicateurs
 | Paramètre | Type | Défaut |
@@ -56,19 +59,33 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 
 > Tous ces seuils sont **écrits au journal au démarrage** (reproductibilité des tests).
 
-## Stratégie — Trend Pullback (v0.1)
+## Stratégie — Trend Pullback (sorties)
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpPullbackAnchorEMA` | int | 20 | zone dynamique de retracement |
+| `InpPullbackAnchorEMA` | int | 20 | zone dynamique de retracement (EMA M5) |
 | `InpSL_ATR_Mult` | double | 1.5 | SL = k × ATR (plancher = stops level broker) |
 | `InpTP_RR` | double | 2.0 | TP exprimé en R (ratio risque/rendement) |
-| `InpMinRR` | double | 1.5 | R:R minimum net de coûts pour accepter l'entrée |
-| `InpScoreMin` | int | 60 | score minimal /100 pour ouvrir |
+| `InpMinRR` | double | 1.5 | R:R **brut** minimum pour accepter l'entrée |
+| `InpScoreMin` | int | 60 | score minimal /100 pour émettre un signal |
+
+## Stratégie — conditions formelles du signal (déterministes, §7 du plan)
+| Paramètre | Type | Défaut | Condition |
+|---|---|---|---|
+| `InpPullbackTolATR` | double | 0.10 | tolérance autour de l'EMA20 (en ATR M5) — retracement (A) |
+| `InpStruct_FractalDepth` | int | 2 | profondeur fractale des swings — cassure de structure (B) |
+| `InpStruct_LookbackBars` | int | 20 | fenêtre de recherche des swings / canal (B, LATERAL) |
+| `InpRejMinRangeATR` | double | 0.5 | range min de la bougie de rejet (en ATR M1) — (C) |
+| `InpRejBodyMinRatio` | double | 0.20 | corps min / range — (C) |
+| `InpRejWickMinRatio` | double | 0.50 | mèche min / range — (C) |
+| `InpRSI_PullbackMax` | double | 45.0 | RSI replié sous ce niveau (haussier) — (D) |
+| `InpRSI_PullbackMin` | double | 55.0 | RSI replié au-dessus de ce niveau (baissier) — (D) |
+| `InpW_*` | double | configurable | pondérations du score (alignement, structure, momentum, retracement, rrBrut, exécution) — journalisées |
 
 ## Modèle de coûts (journalisation seule en v0.2)
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
 | `InpSlippageEstPips` | double | 0.5 | **hypothèse** de slippage (étiquetée « estimé », jamais « mesuré ») |
+| `InpCommissionPerLotPerSide` | double | -1 | **< 0 = indisponible** (jamais supposée nulle) ; ≥ 0 = valeur **configurée manuellement** (par côté, par lot) |
 
 > v0.2 journalise séparément : R:R brut, spread observé, commission observée, slippage estimé,
 > et R:R net estimé (seulement si les coûts nécessaires sont disponibles). Le scoring utilise

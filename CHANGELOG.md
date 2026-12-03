@@ -15,12 +15,20 @@ suivante tant que les critères de validation ne sont pas satisfaits.
   configurables journalisés, interfaces des modules, règles exactes risque/marge, **preuve
   architecturale « 0 ordre »**, critères de validation mis à jour.
 - `docs/CONFIGURATION.md` : nouveaux seuils (structure, volatilité, slippage estimé) + note pips.
+- `docs/PLAN-v0.2.md` **révision 3** : risque brut vs total estimé (`riskGross`/`commissionEst`/
+  `slippageEst`/`riskTotalEst`), commission jamais supposée nulle, conditions du SignalEngine
+  **formalisées** (retracement/structure/rejet/RSI), liste anti-trading étendue + mécanisme réel
+  (hook pré-commit via `core.hooksPath`), levier configurable `InpExpectedLeverage`, validation
+  de cohérence des paramètres (`BLOCKED_CONFIG`), décisions ouvertes listées.
+- `docs/CONFIGURATION.md` : `InpExpectedLeverage`, `InpRiskPercentCap`, `InpEnforceTotalRiskBudget`,
+  `InpCommissionPerLotPerSide`, paramètres des conditions formelles du signal.
 ### Ajouté
-- (planifié, non implémenté) `tools/check_no_trading.ps1` / `.sh` : garde-fou qui échoue si une
-  primitive de trading apparaît dans `src/`.
+- `docs/CONTEXTE-PROJET.md` : document de contexte autonome à coller dans une nouvelle discussion ChatGPT.
+- (planifié, non implémenté) `tools/check_no_trading.ps1` / `.sh` + `tools/githooks/pre-commit` :
+  garde-fou « 0 ordre », activé via `git config core.hooksPath tools/githooks`.
 ### Notes
-- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan révisé en
-  attente de **validation explicite** avant implémentation.
+- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en révision 3,
+  en attente de **validation finale** avant implémentation.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté
