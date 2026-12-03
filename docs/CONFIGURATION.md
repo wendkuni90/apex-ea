@@ -30,14 +30,31 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMaxTradesPerDay` | int | 6 | plafond de fréquence |
 | `InpLotCapManual` | double | 0 | 0 = pas de plafond manuel (specs dynamiques) |
 
-## MarketAnalyzer (régime)
+## MarketAnalyzer — indicateurs
 | Paramètre | Type | Défaut |
 |---|---|---|
 | `InpEMA_Fast` / `InpEMA_Mid` / `InpEMA_Slow` | int | 9 / 20 / 50 |
 | `InpRSI_Period` | int | 14 |
 | `InpATR_Period` | int | 14 |
 | `InpADX_Period` | int | 14 |
-| `InpADX_TrendMin` | double | 20.0 (seuil « tendance ») |
+
+## MarketAnalyzer — structure (enum : HAUSSIER / BAISSIER / LATERAL / TRANSITION)
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpADX_TrendMin` | double | 20.0 | ADX ≥ ⇒ candidat tendance |
+| `InpADX_RangeMax` | double | 18.0 | ADX ≤ ⇒ candidat range ; entre les deux ⇒ TRANSITION |
+| `InpStruct_LookbackBars` | int | 20 | fenêtre d'analyse des sommets/creux et du canal ATR |
+
+## MarketAnalyzer — volatilité (enum : FAIBLE / NORMALE / ELEVEE / EXTREME)
+`atrRatio = ATR14(M1) / MM(ATR14, période)`. Dimension **séparée** de la structure.
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpVol_ATR_MA_Period` | int | 50 | moyenne de référence de l'ATR |
+| `InpVol_FaibleMax` | double | 0.70 | ratio < ⇒ FAIBLE |
+| `InpVol_NormaleMax` | double | 1.30 | ratio < ⇒ NORMALE |
+| `InpVol_ExtremeMin` | double | 2.00 | ratio ≥ ⇒ EXTREME (bloque) ; entre `NormaleMax` et ce seuil ⇒ ELEVEE (ne bloque pas) |
+
+> Tous ces seuils sont **écrits au journal au démarrage** (reproductibilité des tests).
 
 ## Stratégie — Trend Pullback (v0.1)
 | Paramètre | Type | Défaut | Note |
@@ -48,10 +65,19 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMinRR` | double | 1.5 | R:R minimum net de coûts pour accepter l'entrée |
 | `InpScoreMin` | int | 60 | score minimal /100 pour ouvrir |
 
+## Modèle de coûts (journalisation seule en v0.2)
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpSlippageEstPips` | double | 0.5 | **hypothèse** de slippage (étiquetée « estimé », jamais « mesuré ») |
+
+> v0.2 journalise séparément : R:R brut, spread observé, commission observée, slippage estimé,
+> et R:R net estimé (seulement si les coûts nécessaires sont disponibles). Le scoring utilise
+> le **R:R brut**.
+
 ## Filtres de sécurité
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil |
+| `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
 | `InpSessionStartHour` / `InpSessionEndHour` | int | fenêtre Londres↔NY | **heure serveur** |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |

@@ -36,8 +36,26 @@ analyse), en ne modifiant qu'**une** composante à la fois.
   (`ExecutionEngine` neutralisé). Exécution repoussée à v0.4. · ✅ validé
 - Plan détaillé : `docs/PLAN-v0.2.md` — **en attente de validation** avant implémentation.
 
+## 2026-12-03 — revue stratégique du plan v0.2 (révision 2)
+Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
+- **Risque en devise réelle** : lire `ACCOUNT_CURRENCY`/`ACCOUNT_EQUITY`, perte via
+  `OrderCalcProfit`, budget = fraction de l'équité ⇒ calcul **invariant** USD/cent ; refus si
+  lot min > budget ; `OrderCalcMargin` reste obligatoire. · ✅
+- **Régimes dédoublés** : enum *structure* (HAUSSIER/BAISSIER/LATERAL/TRANSITION) **et** enum
+  *volatilité* (FAIBLE/NORMALE/ELEVEE/EXTREME), non fusionnés. EXTREME bloque ; ELEVEE non. · ✅
+- **Coûts v0.2 = journalisation** : brut/spread observé/commission/slippage **estimé**/net
+  **estimé** ; scoring sur **R:R brut** ; une estimation n'est jamais présentée comme une mesure. · ✅
+- **Anti-look-ahead sur M1** aussi : déclencheur sur bougie clôturée (`shift ≥ 1`). · ✅
+- **Détection symbole** : énumération de tous les symboles (`SymbolsTotal(false)`), pas que le
+  Market Watch, + saisie explicite `InpSymbol` possible. · ✅
+- **Spread pips↔points** : conversion selon digits (`pipFactor = 10` si 3/5 digits) ; seuil en vrais pips. · ✅
+- **Seuils ADX/ATR/structure** configurables **et journalisés** au démarrage. · ✅
+- **Preuve architecturale « 0 ordre »** : absence de toute primitive de trading dans `src/`
+  + garde-fou `tools/check_no_trading` (échoue si présence) ; pas seulement un flag. · ✅
+- Plan révisé : `docs/PLAN-v0.2.md` (révision 2) — **en attente de validation explicite**.
+
 ## Décisions en attente
 - Nom **exact** du symbole EUR/USD et **fuseau serveur** (offset GMT) — à relever dans MT5.
 - Profondeur réelle des **ticks réels** Exness (impacte les fenêtres de backtest).
 - Disponibilité d'un **compte démo** Standard Cent.
-- Validation stratégique (ChatGPT) du `PLAN-v0.2.md`.
+- Validation explicite (ChatGPT) du `PLAN-v0.2.md` révisé avant implémentation.
