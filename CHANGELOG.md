@@ -26,9 +26,22 @@ suivante tant que les critères de validation ne sont pas satisfaits.
 - `docs/CONTEXTE-PROJET.md` : document de contexte autonome à coller dans une nouvelle discussion ChatGPT.
 - (planifié, non implémenté) `tools/check_no_trading.ps1` / `.sh` + `tools/githooks/pre-commit` :
   garde-fou « 0 ordre », activé via `git config core.hooksPath tools/githooks`.
+
+#### Révision 4 (revue stratégique #3)
+- Contrôle « 0 ordre » reformulé en **défense en profondeur** (pas d'impossibilité absolue) :
+  blacklist étendue (`#import`, inclusions hors projet), **limites documentées**.
+- Coûts **sans double comptage** du spread (inclus dans `riskGross` via prix côté exécution) ;
+  commission & slippage **aller-retour** ; tout en devise du compte.
+- ADX explicite (`RangeMax=18`, `TrendMin=20`, zone [18,20[ ⇒ TRANSITION).
+- Dimensionnement : arrondi **vers le bas**, risque recalculé, refus si volume min > budget,
+  **jamais** de volume min forcé.
+- SignalEngine : 4 conditions formalisées + **fractales anti-look-ahead** (index `≥ 1 + FractalDepth`).
+- **Dashboard graphique reporté en v0.3** (v0.2 = fichiers/compteurs/états).
+- `CONFIGURATION.md` : conventions coûts (spread inclus, aller-retour, devise du compte).
+- `CONTEXTE-PROJET.md` mis à jour (révision 4, décisions arrêtées, transmission du plan complet).
 ### Notes
-- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en révision 3,
-  en attente de **validation finale** avant implémentation.
+- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 4**,
+  en attente d'une nouvelle revue stratégique avant validation.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

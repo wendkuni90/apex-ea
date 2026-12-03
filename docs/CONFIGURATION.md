@@ -84,8 +84,13 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 ## Modèle de coûts (journalisation seule en v0.2)
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpSlippageEstPips` | double | 0.5 | **hypothèse** de slippage (étiquetée « estimé », jamais « mesuré ») |
-| `InpCommissionPerLotPerSide` | double | -1 | **< 0 = indisponible** (jamais supposée nulle) ; ≥ 0 = valeur **configurée manuellement** (par côté, par lot) |
+| `InpSlippageEstPips` | double | 0.5 | **hypothèse** de slippage **par côté** (étiquetée « estimé », jamais « mesuré ») ; aller-retour = ×2 |
+| `InpCommissionPerLotPerSide` | double | -1 | **< 0 = indisponible** (jamais supposée nulle) ; ≥ 0 = valeur **configurée manuellement**, par côté par lot, **en devise du compte** ; aller-retour = ×2 |
+
+> **Conventions coûts :** le spread est **déjà inclus** dans `riskGross` (prix côté exécution :
+> entrée = Ask pour un achat / Bid pour une vente, SL côté opposé) et **n'est pas rajouté** dans
+> `riskTotalEst`. Commission et slippage sont comptés **aller-retour**. Tout est exprimé en
+> `ACCOUNT_CURRENCY`.
 
 > v0.2 journalise séparément : R:R brut, spread observé, commission observée, slippage estimé,
 > et R:R net estimé (seulement si les coûts nécessaires sont disponibles). Le scoring utilise

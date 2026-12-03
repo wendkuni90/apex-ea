@@ -70,10 +70,28 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
 - Ajout d'un **document de contexte** (`docs/CONTEXTE-PROJET.md`) pour réamorcer une discussion ChatGPT.
 - Plan `docs/PLAN-v0.2.md` **révision 3** — en attente de **validation finale**.
 
+## 2026-12-03 — revue stratégique #3 (plan v0.2 révision 4)
+6 corrections intégrées + décisions arrêtées :
+- **Contrôle « 0 ordre » reformulé en défense en profondeur** (pas une impossibilité absolue) :
+  blacklist étendue (`#import`, inclusions hors projet, primitives indirectes), **limites documentées**,
+  garantie primaire = revue de code + absence de code de trading. · ✅
+- **Coûts sans double comptage** : le spread est inclus dans `riskGross` (prix côté exécution),
+  non rajouté dans `riskTotalEst` ; commission & slippage comptés **aller-retour** ; tout en devise du compte. · ✅
+- **ADX explicite** : `ADX_RangeMax=18`, `ADX_TrendMin=20`, zone [18,20[ ⇒ `STRUCT_TRANSITION` (configurables). · ✅
+- **Dimensionnement** : arrondi **vers le bas** au pas, risque **recalculé** après arrondi, refus si
+  volume min > budget, **jamais** de volume minimal forcé. · ✅
+- **SignalEngine** : 4 conditions formalisées (unités de temps, params, valeurs intermédiaires, bougies
+  clôturées) ; **fractales anti-look-ahead** (candidates d'index `≥ 1 + FractalDepth`). · ✅
+- **Dashboard graphique reporté en v0.3** ; v0.2 = logs/CSV/compteurs/états. · ✅
+- **Décisions arrêtées** : commission UNAVAILABLE par défaut ; risque total > budget = flag seul en v0.2 ;
+  ELEVEE autorisée/journalisée, EXTREME bloque ; riskGross>budget = refus ; volume min incompatible = refus ;
+  levier attendu 100 (blocage si écart). · ✅
+- `docs/CONTEXTE-PROJET.md` mis à jour (révision 4, décisions, transmission du plan complet).
+- Plan `docs/PLAN-v0.2.md` **révision 4** — en attente d'une **nouvelle revue** avant validation.
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- Validation finale (ChatGPT) de la révision 3 du plan.
-- Commission réelle Exness Standard Cent (ou confirmer indisponible / configurer).
-- `InpEnforceTotalRiskBudget` : refus vs flag en v0.2.
-- Valeurs par défaut des seuils (ADX/ATR/rejet/RSI/fractales) à valider.
+- Nouvelle revue stratégique (ChatGPT) de la révision 4, puis validation du plan.
+- Valeurs par défaut des seuils (ADX/ATR/rejet/RSI/fractales) à confirmer.
+- Commission réelle Exness Standard Cent (ou confirmer indisponible).
 - Nom **exact** du symbole + specs réelles + **fuseau serveur** (offset GMT) — à relever dans MT5.
 - Profondeur des **ticks réels** et disponibilité d'un **compte démo** Standard Cent.

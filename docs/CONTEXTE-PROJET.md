@@ -65,14 +65,18 @@ compte Standard classique).
 
 - **Aucune ligne de code de trading n'est encore écrite.** On est en phase d'architecture.
 - **Livrables produits :** un **rapport technique v0.1** (architecture, stratégies, risques,
-  protocole de validation) et un **plan technique v0.2** actuellement en **révision 3**.
+  protocole de validation) et un **plan technique v0.2** actuellement en **révision 4**
+  (contient les formules détaillées §6 classification, §7 signaux, §8 risque — **à transmettre
+  en entier**, pas en résumé).
 - **v0.2 sera strictement en « mode analyse seule » : 0 ordre** (ni réel, ni démo, ni même
   simulé dans le Strategy Tester). Le Tester sert seulement de moteur de rejeu historique.
-- **Preuve « 0 ordre »** exigée et conçue : la v0.2 ne contient **aucune** primitive de
-  trading (`OrderSend`, `OrderSendAsync`, `CTrade`, `MqlTradeRequest/Result`, includes
-  `<Trade/…>`, `TRADE_ACTION_*`), vérifiée par un script + un hook Git pré-commit. Les
-  fonctions de **calcul** `OrderCalcProfit` / `OrderCalcMargin` sont autorisées (elles
-  n'envoient rien).
+- **Contrôle « 0 ordre » = défense en profondeur, pas une impossibilité absolue.** La garantie
+  primaire est qu'**aucun code de trading n'est écrit** (revue de code). En renfort : scan
+  statique de `src/` (blacklist `OrderSend(Async)`, `CTrade`, `MqlTradeRequest/Result`,
+  includes `<Trade/…>`, `TRADE_ACTION_*`, `#import`, inclusions hors projet) + hook Git
+  pré-commit (à activer via `core.hooksPath`) + flags runtime + vérification empirique (trades
+  Tester = 0). Limites documentées (le scan ne couvre pas l'obfuscation / les appels indirects).
+  `OrderCalcProfit` / `OrderCalcMargin` sont sur liste blanche (calcul pur).
 
 ### Ce que fera la v0.2 (analyse seule)
 1. **Auto-vérifications au démarrage** : cohérence des paramètres (seuils ADX/ATR/volatilité/
@@ -97,18 +101,19 @@ compte Standard classique).
    valeur du tick, volume min, pas de volume, spread, conditions de négociation.
 4. **Autoriser l'implémentation v0.2** → Claude code seulement après ces vérifications.
 
-## 7. Décisions encore ouvertes (à trancher avant implémentation)
+## 7. Décisions
 
-1. Commission Exness Standard Cent : valeur réelle, « indisponible », ou configurée manuellement
-   (par défaut : indisponible, jamais supposée nulle).
-2. En v0.2, refuser si `risque total estimé > budget`, ou seulement flaguer ? (proposition :
-   flaguer en v0.2, activer le refus en v0.5 avec le modèle de coûts complet).
-3. Valeurs par défaut des seuils (ADX, ratios ATR de volatilité, ratios de la bougie de rejet,
+**Arrêtées :** commission `UNAVAILABLE` par défaut jusqu'à vérification · dépassement du risque
+total estimé = **flag seulement** en v0.2 · `VOL_ELEVEE` autorisée (journalisée), `VOL_EXTREME`
+bloque · `riskGross > budget` = **refus** · volume min incompatible avec le budget = **refus**
+(jamais forcé) · dashboard graphique = **v0.3** · levier attendu **100**, blocage si différent.
+
+**En attente (dépendances de données) :**
+1. Valeurs par défaut des seuils (ADX 20/18, ratios ATR volatilité, ratios bougie de rejet,
    niveaux RSI, tolérance de retracement, profondeur fractale) — à valider.
-4. Fenêtre de session (heures serveur) — dépend du fuseau serveur à récupérer.
-5. Politique sur la volatilité ELEVEE (journaliser seulement, ou moduler plus tard).
-6. Dashboard graphique : champs exacts, ou reporter en v0.3.
-7. Nom exact du symbole + specs réelles — à récupérer via MT5.
+2. Commission réelle Exness Standard Cent.
+3. Fenêtre de session (heures serveur) — dépend du fuseau serveur Exness.
+4. Nom exact du symbole + specs réelles — à récupérer via MT5.
 
 ## 8. Feuille de route des versions
 
