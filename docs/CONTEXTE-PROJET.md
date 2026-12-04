@@ -2,7 +2,7 @@
 
 > **Comment utiliser ce document :** colle-le intégralement au début d'une nouvelle
 > conversation avec ChatGPT. Il contient tout le nécessaire pour reprendre le projet sans
-> l'historique précédent. Dernière mise à jour : **2026-12-03**.
+> l'historique précédent. Dernière mise à jour : **2026-12-04**.
 
 ---
 
@@ -65,9 +65,10 @@ compte Standard classique).
 
 - **Aucune ligne de code de trading n'est encore écrite.** On est en phase d'architecture.
 - **Livrables produits :** un **rapport technique v0.1** (architecture, stratégies, risques,
-  protocole de validation) et un **plan technique v0.2** actuellement en **révision 5**
-  (formules détaillées : §6 classification + canal ATR, §7 signaux + scoring /100, §8 risque +
-  vérification numérique BUY/SELL du spread — **à transmettre en entier**, pas en résumé).
+  protocole de validation) et un **plan technique v0.2** actuellement en **révision 6**
+  (formules détaillées : §5 données/validations + tableau des indicateurs, §6 classification + canal ATR,
+  §7 signaux + scoring /100 à **5 composantes** + invalidation fractale complète, §8 risque + alignement
+  volume ancré sur volMin + vérification numérique BUY/SELL du spread — **à transmettre en entier**, pas en résumé).
 - **v0.2 sera strictement en « mode analyse seule » : 0 ordre** (ni réel, ni démo, ni même
   simulé dans le Strategy Tester). Le Tester sert seulement de moteur de rejeu historique.
 - **Contrôle « 0 ordre » = défense en profondeur, pas une impossibilité absolue.** La garantie
@@ -94,7 +95,7 @@ compte Standard classique).
 
 ## 6. Le workflow convenu (ordre des étapes)
 
-1. **Finaliser le plan v0.2** (révision 3) → tu le valides.
+1. **Finaliser le plan v0.2** (révision 6) → tu le valides.
 2. **Connecter Exness à MT5** → récupérer le **nom exact** du symbole EUR/USD et les specs du
    compte Standard Cent.
 3. **Vérifier les paramètres réels** : devise du compte, équité, levier, taille du contrat,
@@ -126,8 +127,8 @@ critères de validation.
 ## 9. Ce que j'attends de toi maintenant (ChatGPT)
 
 Reprends ton rôle de **direction stratégique**. La prochaine décision est la **validation
-finale de la révision 3 du plan v0.2** (ou de nouveaux ajustements). Après validation, on passe
+finale de la révision 6 du plan v0.2** (ou de nouveaux ajustements). Après validation, on passe
 à la connexion MT5 et à la récupération des specs réelles, puis à l'autorisation d'implémenter.
 
 *(Claude Code conserve l'ensemble du détail dans le dépôt du projet : `RAPPORT-TECHNIQUE-v0.1.md`,
-`PLAN-v0.2.md` révision 3, `CONFIGURATION.md`, `DECISIONS.md`, `CHANGELOG.md`.)*
+`PLAN-v0.2.md` révision 6, `CONFIGURATION.md`, `DECISIONS.md`, `CHANGELOG.md`.)*

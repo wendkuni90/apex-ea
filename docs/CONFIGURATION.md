@@ -66,8 +66,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 |---|---|---|---|
 | `InpPullbackAnchorEMA` | int | 20 | zone dynamique de retracement (EMA M5) |
 | `InpSL_ATR_Mult` | double | 1.5 | SL = k × ATR (plancher = stops level broker) |
-| `InpTP_RR` | double | 2.0 | TP exprimé en R (ratio risque/rendement) |
-| `InpMinRR` | double | 1.5 | R:R **brut** minimum pour accepter l'entrée |
+| `InpTP_RR` | double | 2.0 | TP à **R fixe** (ratio risque/rendement) ⇒ `rrBrut = InpTP_RR` (constant) ; `InpTP_RR ≥ InpMinRR` vérifié au démarrage |
+| `InpMinRR` | double | 1.5 | R:R **brut** minimum pour accepter l'entrée (**gate**, plus utilisé par le scoring — R6) |
 | `InpScoreMin` | int | 60 | score minimal /100 pour émettre un signal |
 
 ## Stratégie — conditions formelles du signal (déterministes, §7 du plan)
@@ -79,23 +79,32 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpRejMinRangeATR` | double | 0.5 | range min de la bougie de rejet (en ATR M1) — (C) |
 | `InpRejBodyMinRatio` | double | 0.20 | corps min / range — (C) |
 | `InpRejWickMinRatio` | double | 0.50 | mèche min / range — (C) |
+
+> **Faisabilité (R6, §5.1) :** `InpRejBodyMinRatio + InpRejWickMinRatio ≤ 1` est **vérifié au démarrage**
+> (`BLOCKED_CONFIG` sinon), car `corps + mèche_basse + mèche_haute = range` : au-delà de 1, la bougie
+> recherchée serait mathématiquement impossible.
 | `InpRSI_PullbackMax` | double | 45.0 | RSI replié sous ce niveau (haussier) — (D) |
 | `InpRSI_PullbackMin` | double | 55.0 | RSI replié au-dessus de ce niveau (baissier) — (D) |
 
-## Scoring du signal (sur 100 ; §7.6 du plan)
+## Scoring du signal (sur 100 ; §7.6 du plan) — **5 composantes depuis R6**
 `score = Σ InpW_i × sousscore_i`, avec `Σ InpW_i = 100` (contrôlé au démarrage). Poids = **hypothèses, non optimisées**.
 | Poids | Type | Défaut | Référence de normalisation (défaut) |
 |---|---|---|---|
-| `InpW_Align` | double | 25 | `InpAlignRefATR` = 1.0 |
-| `InpW_Struct` | double | 20 | `InpADX_RefHigh` = 35 ; `InpSwingRefATR` = 3.0 |
+| `InpW_Align` | double | **30** | `InpAlignRefATR` = 1.0 |
+| `InpW_Struct` | double | **25** | `InpADX_RefHigh` = 35 ; `InpSwingRefATR` = 3.0 |
 | `InpW_Momentum` | double | 15 | `InpRSI_SlopeRef` = 10 |
-| `InpW_Pullback` | double | 15 | (utilise `InpPullbackTolATR`) |
-| `InpW_RR` | double | 15 | `InpRR_RefHigh` = 3.0 |
+| `InpW_Pullback` | double | **20** | (utilise `InpPullbackTolATR`) |
 | `InpW_Exec` | double | 10 | (utilise `InpMaxSpreadPips`) |
 
+> **R6 — composante RR retirée.** Avec un TP à R fixe, `rrBrut = InpTP_RR` est **constant** et ne
+> discrimine pas les signaux : la composante `InpW_RR` (et sa référence `InpRR_RefHigh`) est **supprimée**,
+> ses 15 points redistribués (Align +5, Struct +5, Pullback +5). Le **gate** `rrBrut ≥ InpMinRR` subsiste,
+> garanti par `InpTP_RR ≥ InpMinRR`. Un RR fondé sur un objectif de marché (redevenant discriminant) est
+> une **décision stratégique en attente** (§15 du plan).
+>
 > Chaque sous-score ∈ [0,1] (clampé) ; composante ∈ [0, poids] ; total ∈ [0,100]. Donnée
 > indisponible ⇒ **aucun signal** (jamais de valeur arbitraire). `InpAlignRefATR`, `InpADX_RefHigh`
-> (> `InpADX_TrendMin`), `InpSwingRefATR`, `InpRSI_SlopeRef`, `InpRR_RefHigh` (> `InpMinRR`) > 0, vérifiés au démarrage.
+> (> `InpADX_TrendMin`), `InpSwingRefATR`, `InpRSI_SlopeRef` strictement positifs, vérifiés au démarrage.
 
 ## Données / warm-up (§5.4 du plan)
 | Paramètre | Type | Défaut | Note |
@@ -117,16 +126,24 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 > `ACCOUNT_CURRENCY`.
 
 > v0.2 journalise séparément : R:R brut, spread observé, commission observée, slippage estimé,
-> et R:R net estimé (seulement si les coûts nécessaires sont disponibles). Le scoring utilise
-> le **R:R brut**.
+> et R:R net estimé (**seulement si** `riskTotalAvailable`, sinon `NA` — jamais `NaN`/`Inf`, R6).
+> Le scoring **n'utilise plus** le R:R (R6) ; le R:R brut reste journalisé et sert de gate.
 
 ## Filtres de sécurité
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
 | `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
-| `InpSessionStartHour` / `InpSessionEndHour` | int | fenêtre Londres↔NY | **heure serveur** |
+| `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23) ; `start > end` ⇒ fenêtre passant minuit |
+| `InpServerGmtOffsetHours` | int | 0 (**à confirmer**) | offset GMT **présumé** du serveur Exness — non utilisé pour filtrer tant que non vérifié |
+| `InpServerGmtOffsetVerified` | bool | false | tant que `false`, la session n'est **jamais** présentée comme « correctement filtrée » (ni « Londres/NY ») |
+| `InpRequireVerifiedSession` | bool | false | si `true` et offset non vérifié ⇒ **abstention totale** `ABST_SESSION_UNVERIFIED` ; v0.2 : `false` (fenêtre serveur brute, statut journalisé) |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |
+
+> **Session (R6, §5.5 du plan) :** base de référence = **heure serveur** (`TimeTradeServer`). La
+> correspondance serveur→GMT et l'éventuel **DST** dépendent du broker : tant que l'offset n'est pas
+> **vérifié empiriquement**, chaque décision de session est journalisée avec `offsetVerified=false` et
+> `sessionBasis=SERVER_RAW`. Ne pas présumer le fuseau Exness.
 
 ## Gestion des positions
 | Paramètre | Type | Défaut |

@@ -104,8 +104,38 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
   unique par signal ; `freezeLevel` documenté comme distinct. · ✅
 - Plan `docs/PLAN-v0.2.md` **révision 5** — en attente d'une dernière revue avant validation.
 
+## 2026-12-04 — revue stratégique #5 (plan v0.2 révision 6)
+10 corrections documentaires intégrées (aucune implémentation) :
+- **Composante RR retirée du scoring** : avec un TP à R fixe, `rrBrut = InpTP_RR` est constant et ne
+  discrimine pas ; 15 pts redistribués (Align 30 / Struct 25 / Pullback 20) ; **gate** `rrBrut ≥ InpMinRR`
+  conservé, garanti par `InpTP_RR ≥ InpMinRR`. RR sur objectif de marché = **décision en attente**. · ✅
+- **Invalidation fractale complétée** : cas **structure menacée** (`ABST_STRUCT_MENACEE`, mèche percée mais
+  clôture refermée — jamais « intacte ») + miroir ; sélection du **swing le plus récent** ; **absence de
+  fractale** (`ABST_STRUCT_ABSENTE`). · ✅
+- **Alignement du volume ancré sur `volMin`** : `V = volMin + floor((volCand−volMin)/volStep)×volStep`
+  (si `volCand ≥ volMin`) ; `volMaxGrid` pour un `volMax` non aligné ; tolérances flottantes ; revalidation
+  MIN/MAX/STEP ; **recalcul obligatoire du risque** ; jamais forcé, jamais au-delà du budget. · ✅
+- **Suppression du `NaN` financier** : `riskTotalAvailable` seul indicateur d'état ; aucun `NaN`/`Inf`
+  comme montant ; CSV `riskTotalEst = NA` si indisponible ; aucun calcul aval ne le lit alors. · ✅
+- **`barsRequis` corrigé** : chaîne volatilité **ATR→MM sommée** (`InpATR_Period + InpVol_ATR_MA_Period`) ;
+  besoins réels par indicateur (ADX 2×p, RSI p+2…) et par TF ; buffers incomplets/invalides ⇒ 0 signal. · ✅
+- **Tableau des indicateurs** (nom/TF/période/méthode/shift/barres) : EMA9/20/50, ADX, RSI, ATR, MM(ATR),
+  fractales ; « à confirmer » pour les valeurs non décidées (pas de valeur inventée). · ✅
+- **`room` défini avec le sens** : `room = d×(entry−swingRef)` ; `room ≤ 0 ⇒ 0` + abstention ; cohérent deux sens. · ✅
+- **`Configuration::Validate` renforcé** : `InpSL_ATR_Mult>0`, `InpMaxSpreadPips>0`, `InpSlippageEstPips≥0`,
+  `InpRiskPercentCap>0`, `InpExpectedLeverage>0`, finitude de tous les paramètres financiers,
+  `ACCOUNT_EQUITY>0` & fini, spread/prix/budget/marge finis, `entry−SL>0`, faisabilité des ratios de rejet
+  (`body+wick ≤ 1`). Calcul invalide ⇒ refus/abstention, jamais de valeur arbitraire. · ✅
+- **Filtre de session clarifié** : heures serveur configurables, fuseau de référence = serveur, DST & offset
+  **non présumés** ; tant que l'offset n'est pas vérifié, session **jamais** présentée comme filtrée
+  (`offsetVerified=false` journalisé ; `ABST_SESSION_UNVERIFIED` si `InpRequireVerifiedSession`). · ✅
+- Livrable : `PLAN-v0.2.md` **complet en révision 6** + tableau de traçabilité R5→R6 (§2) + changelog ;
+  décisions arrêtées **conservées** ; déclaration explicite « aucune implémentation ». · ✅
+- Plan `docs/PLAN-v0.2.md` **révision 6** — en attente d'une revue avant validation. **Statut : aucune autorisation de développement.**
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- Dernière revue stratégique (ChatGPT) de la révision 5, puis validation du plan.
+- Dernière revue stratégique (ChatGPT) de la révision 6, puis validation du plan.
+- RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique.
 - Valeurs par défaut des seuils & références de scoring à confirmer.
 - Commission réelle Exness Standard Cent (ou confirmer indisponible).
 - Nom **exact** du symbole + specs réelles (dont `stopsLevel`/`freezeLevel`) + **fuseau serveur** — via MT5.

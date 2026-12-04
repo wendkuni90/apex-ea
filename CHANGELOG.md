@@ -50,9 +50,26 @@ suivante tant que les critères de validation ne sont pas satisfaits.
 - **`stopsLevel` BUY/SELL** ⇒ `REFUS_INVALID_STOPS_DISTANCE` (pas de déplacement) ; snapshot Bid/Ask unique ;
   `freezeLevel` distinct, journalisé.
 - `CONFIGURATION.md` : poids & références de scoring, canal du range, `InpWarmupMargin`.
+#### Révision 6 (revue stratégique #5) — 2026-12-04
+Révision **uniquement documentaire** (aucun fichier de code créé/modifié). 10 corrections :
+- **Scoring** : composante RR **retirée** (`rrBrut = InpTP_RR` constant, non discriminant), 15 pts
+  redistribués (Align 30 / Struct 25 / Pullback 20) ; gate `rrBrut ≥ InpMinRR` conservé (`InpTP_RR ≥ InpMinRR`).
+- **Invalidation fractale** : cas **structure menacée** (`ABST_STRUCT_MENACEE`) + miroir ; sélection du
+  dernier swing confirmé ; **absence de fractale** (`ABST_STRUCT_ABSENTE`).
+- **Alignement du volume ancré sur `volMin`** (+ `volMaxGrid`, tolérances, revalidation, **recalcul du risque**).
+- **Suppression du `NaN` financier** : `riskTotalAvailable` seul état ; CSV `NA` sinon ; aucun montant `NaN`/`Inf`.
+- **`barsRequis`** : chaîne volatilité **ATR→MM sommée** ; besoins réels par indicateur/TF ; 0 signal si buffer invalide.
+- **Tableau des indicateurs** (nom/TF/période/méthode/shift/barres) ; « à confirmer » si non décidé.
+- **`room = d×(entry−swingRef)`** défini avec le sens ; `room ≤ 0 ⇒ 0` + abstention.
+- **`Configuration::Validate` renforcé** + préconditions financières runtime (equity/spread/prix/budget/marge
+  finis, `entry−SL>0`, faisabilité des ratios de rejet `body+wick ≤ 1`).
+- **Filtre de session** : heures serveur, fuseau de référence, DST/offset non présumés ; session **jamais**
+  présentée comme filtrée tant que l'offset n'est pas vérifié (`ABST_SESSION_UNVERIFIED` optionnel).
+- Livrable : `PLAN-v0.2.md` complet en R6 + traçabilité R5→R6 (§2) + déclaration « aucune implémentation ».
+- `CONFIGURATION.md` : poids de scoring (5 composantes), paramètres de session, faisabilité des ratios de rejet.
 ### Notes
-- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 5**,
-  en attente de la dernière revue stratégique avant validation.
+- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 6**,
+  en attente de la revue stratégique avant validation.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

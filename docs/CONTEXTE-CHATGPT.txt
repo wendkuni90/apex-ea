@@ -201,3 +201,112 @@ La priorité reste la robustesse mathématique, la maîtrise du risque, la repro
 **Prochaine action : examiner la révision 5 complète d'APEX v0.2.**
 
 Mon conseil : ne changeons plus l'architecture générale après cette étape, sauf découverte d'un véritable défaut bloquant. Nous devons maintenant converger vers un plan stable, récupérer les données réelles d'Exness et commencer le développement uniquement lorsque toutes les conditions seront réunies.
+
+Contexte actualisé
+J’ai également actualisé le contexte de suivi du projet APEX.
+
+Voici désormais notre état de référence :
+APEX v0.2 — État au 4 décembre 2026
+Statut du plan
+Révision 6 attendue
+
+Révision 5
+Examinée
+
+Validation stratégique finale
+En attente
+
+Développement
+Non autorisé
+
+
+Prochaine étape : recevoir et examiner le document complet de Claude en révision 6.
+
+Je conserve également notre protocole :
+1. Claude propose et révise le plan.
+2. Je réalise la revue stratégique et technique.
+3. Nous validons explicitement les décisions.
+4. Nous vérifions les véritables spécifications Exness dans MT5.
+5. Une autorisation distincte est donnée pour commencer le développement.
+6. Claude implémente, puis nous examinons les résultats.
+Important : même si la révision 6 est parfaite, cela ne constituera pas automatiquement une autorisation de coder. Nous garderons cette séparation.
+
+On attend quoi avant de coder? A cette allure y'aura 20 revues ici
+Tu as raison. On risque de tomber dans une succession de révisions sans fin. Notre objectif n'est pas d'obtenir un document parfait sur papier avant de commencer à travailler. L'objectif est d'avoir un plan suffisamment solide pour coder une première version sans ambiguïté dangereuse.
+
+Je vais donc changer notre approche : la révision 6 sera notre dernière revue documentaire complète avant de passer aux vérifications pratiques.
+
+Ce qu'il nous reste réellement à faire
+Il y a seulement trois étapes avant le développement.
+
+Recevoir la révision 6 de Claude
+
+On vérifie les 9 points demandés, mais uniquement pour détecter les erreurs qui empêchent réellement l'implémentation.
+
+Pas de nouvelle refonte architecturale.
+
+Connecter Exness à MT5 et relever les spécifications réelles
+
+On récupère :
+
+Le nom exact du symbole EUR/USD.
+
+Les digits, point, tick size et tick value.
+
+Les volumes minimum, maximum et step.
+
+Le stops level et freeze level.
+
+Le levier et la devise du compte.
+
+Le fuseau et l'heure du serveur.
+
+Les informations de commission disponibles.
+
+Ces données permettront de remplacer les hypothèses par des valeurs réelles.
+
+Validation finale et autorisation de développement
+
+Je vérifie que les paramètres réels sont compatibles avec le plan. Si tout est cohérent, je te donne une validation explicite et tu autorises Claude à coder.
+
+Ce qu'on ne va plus faire
+On ne va pas demander une nouvelle révision pour :
+
+améliorer une formulation documentaire ;
+
+anticiper des fonctionnalités v0.3 ou v0.4 ;
+
+optimiser les poids du scoring sans résultats expérimentaux ;
+
+perfectionner des paramètres qui devront justement être étudiés pendant les tests.
+
+Ces sujets seront traités pendant les phases appropriées.
+
+Ma règle pour la suite
+Type de problème
+
+Décision
+
+Risque financier ou erreur mathématique
+
+Corriger avant de coder
+
+Ambiguïté empêchant l'implémentation
+
+Corriger avant de coder
+
+Dépendance aux spécifications Exness
+
+Vérifier dans MT5
+
+Optimisation de stratégie
+
+Après implémentation, pendant les tests
+
+Fonctionnalité future
+
+Reporter à la version concernée
+
+Mon objectif : commencer le développement après la révision 6 et la vérification MT5, pas après une révision 20.
+
+Et surtout, nous ne cherchons pas à prouver que la stratégie est rentable avant de coder. Nous cherchons d'abord à construire un EA d'analyse fiable. La rentabilité sera une question expérimentale ultérieure, avec des données historiques, des tests hors échantillon et des coûts réalistes.
