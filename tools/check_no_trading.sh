@@ -133,10 +133,18 @@ if [ "$MODE" = "staged" ]; then
   SIDXF="$TMPD/sidx"
   git -C "$ROOT" ls-files -s -z -- src tests > "$SIDXF" 2>/dev/null
   rc=$?; [ "$rc" -ne 0 ] && { echo "[scan] ECHEC: git ls-files -s -z KO (rc=$rc)." >&2; exit 2; }
+  # Validation STRUCTURELLE (parite avec check_no_trading.ps1) : chaque enreg.
+  # "<mode> <sha> <stage><TAB><chemin>" -- mode octal 6 chiffres, sha 40/64 hex,
+  # stage 0-3. Toute deviation => code 2 (fail-closed). Le NUL terminal final ne
+  # produit PAS d'enregistrement (read -d ''), donc tout rec vide = NUL en trop.
+  META_RE='^[0-7]{6} ([0-9a-fA-F]{40}|[0-9a-fA-F]{64}) [0-3]$'
   n=0
-  while IFS= read -r -d '' rec; do
-    # rec = "<mode> <sha> <stage><TAB><chemin>" ; le 1er TAB separe meta et chemin
-    meta="${rec%%$'\t'*}"; path="${rec#*$'\t'}"; mode="${meta%% *}"
+  while IFS= read -r -d '' rec || [ -n "$rec" ]; do
+    [ -z "$rec" ] && { echo "[scan] ECHEC: enregistrement vide inattendu (NUL initial/intermediaire) dans le flux git." >&2; exit 2; }
+    case "$rec" in *$'\t'*) ;; *) echo "[scan] ECHEC: enregistrement git sans separateur TAB (malforme): [$rec]" >&2; exit 2 ;; esac
+    meta="${rec%%$'\t'*}"; path="${rec#*$'\t'}"
+    [[ "$meta" =~ $META_RE ]] || { echo "[scan] ECHEC: metadonnees git invalides (mode/sha/stage): [$meta]" >&2; exit 2; }
+    mode="${meta%% *}"
     # rejet TAB/LF/CR AVANT tout filtrage : aucune source ne peut etre ignoree
     # silencieusement a cause de son nom.
     bad_name "$path" && { echo "[scan] ECHEC: nom interdit (tab/lf/cr) dans l'index: $(printf '%q' "$path")" >&2; exit 2; }

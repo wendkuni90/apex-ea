@@ -190,6 +190,17 @@ Correction ciblée (périmètre : **`tools/check_no_trading.ps1`** + journaux).
   + batterie 0.1/0.1.1 **21/21 parité** + cas 0.1.2. Compilation **0/0**, `src/` intact.
 - Fichier : `tools/check_no_trading.ps1`.
 
+#### APEX v0.2 — Lot 0.1.5 : parité structurelle du parser Bash — 2026-12-04
+Correction ciblée (périmètre : **`tools/check_no_trading.sh`** + tests + journaux). Le parser staged bash
+applique désormais la **même validation structurelle** que PowerShell (0.1.3/0.1.4) :
+- TAB obligatoire ; métadonnées validées **intégralement** (`^[0-7]{6} (40|64 hex) [0-3]$`) avant extraction du
+  mode ; enregistrement vide intermédiaire/initial (NUL en trop) ⇒ **code 2** ; NUL terminal final toléré
+  (non compté comme enregistrement avec `read -d ''`) ; rejet TAB/LF/CR des noms conservé.
+- Tests (via stub `git` injectant un flux fabriqué) : sans TAB / méta incomplète / mode / sha / stage invalides
+  ⇒ 2 ; enregistrement normal ⇒ 0 ; flux vide ⇒ 1 ; NUL initial / intermédiaire ⇒ 2 ; NUL terminal ⇒ 0.
+  Non-régression batterie **21/21 parité** + cas 0.1.2 + parsers PS 0.1.3/0.1.4. Compilation **0/0**, `src/` intact.
+- Fichier : `tools/check_no_trading.sh`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

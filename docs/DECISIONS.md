@@ -274,6 +274,15 @@ Dernier cas fermé, périmètre **`tools/check_no_trading.ps1`** (+ journaux) :
   NUL initial (2), NUL seul (2) ; non-régression 0.1.3 + batterie 21/21 parité + 0.1.2 ; compil **0/0** ;
   `src/` intact ; liste blanche inchangée. · ✅
 
+## 2026-12-04 — Lot 0.1.5 : parité structurelle du parser Bash (revue ChatGPT)
+Dernière correction avant validation globale du garde-fou, périmètre **`tools/check_no_trading.sh`** (+ tests,
+journaux) : le parser staged bash reçoit la **validation structurelle équivalente** à PowerShell — TAB
+obligatoire, métadonnées complètes (mode octal 6 chiffres / sha 40|64 hex / stage 0-3), vide
+intermédiaire/initial ⇒ code 2, NUL terminal toléré, noms TAB/LF/CR refusés. Tests via **stub `git`** (flux
+fabriqués) : noTAB/méta/mode/sha/stage ⇒ 2 ; normal ⇒ 0 ; vide ⇒ 1 ; NUL initial/intermédiaire ⇒ 2 ; NUL
+terminal ⇒ 0. **Parité bash↔PowerShell en mode staged confirmée.** Non-régression 21/21 + 0.1.2 + parsers PS ;
+compil **0/0** ; `src/` intact ; liste blanche inchangée. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
