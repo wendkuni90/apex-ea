@@ -170,12 +170,24 @@ Compte Standard Cent connecté (serveur Exness-MT5Real21 ; **login non stocké d
   `SPECS-EXNESS.md`/`DECISIONS.md`). Il subsiste dans le message du commit `d58be0d` (historique **local**,
   jamais poussé — aucun remote) ; réécriture possible sur demande. · ✅
 
+## 2026-12-04 — relevé runtime `APEX_ReadSpecs` (script de consultation, 0 ordre) : **collecte terminée**
+Script MQL5 de lecture seule (`SymbolInfoInteger`/`SymbolInfoDouble`, aucune primitive d'ordre), journal Experts :
+- **Tick size = 0.00001** ; **Tick value = 1.00 USC**/lot/tick (profit=loss=1.00) ; **Freeze level = 0**. · ✅
+- **Trade mode = 4 (FULL)** ; **Exec = 2 (MARKET)** ; **Filling = 3 (FOK|IOC)** ; point 0.00001. · ✅
+- Confirme digits 5, contrat 1000, volumes 0.01/200/0.01, stops level 0. · ✅
+- **Offset serveur confirmé à la seconde** : MT5 **07:55:10** = UTC **07:55:10** ⇒ **UTC+00:00**,
+  `InpServerGmtOffsetVerified=true` (saison en cours ; **DST à re-vérifier**). · ✅
+- **Spread observé ~0,6 pip** (3 relevés, ~08:00 serveur/UTC) ; haut/bas jour (Bid) 1.08173/1.07975 ;
+  relevés LDN/NY + fin de journée à compléter (observationnel). · ⏳
+- **Les trois inconnues runtime sont levées.** La collecte des specs est **terminée** (hors spread continu + DST).
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- **Offset serveur** : 2e relevé à la seconde près + DST → passer `offsetVerified=true`.
-- **Tick value / tick size / freeze level** — lecture runtime à la première exécution.
+- **Re-contrôle DST** de l'offset serveur (à une autre date).
+- Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- Puis **autorisation explicite** de développer.
+- **→ Il ne reste que l'autorisation explicite de développer** (toutes les specs nécessaires sont réunies).
 
-*Résolus le 2026-12-04 :* nom du symbole (**EURUSDc**), specs principales, levier, devise, stops level,
-commission (documentée 0), démo Cent (**n'existe pas** → compte réel à zéro + tests à équités fictives).
+*Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
+trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
+démo Cent (**n'existe pas** → compte réel à zéro + tests à équités fictives).

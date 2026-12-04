@@ -94,9 +94,17 @@ Consultation seule (aucun EA, 0 ordre). Nouveau document [`docs/SPECS-EXNESS.md`
 - **Confidentialité** : numéro de compte complet **retiré** des fichiers du dépôt (subsiste dans le message
   du commit `d58be0d`, historique local jamais poussé).
 - `CONFIGURATION.md` : offset observé (provisoire), note commission ; `SPECS-EXNESS.md` enrichi (offset, démo, précautions).
+#### Relevé runtime `APEX_ReadSpecs` — 2026-12-04 : collecte terminée
+Script MQL5 de **consultation seule** (lecture `SymbolInfo*`, aucun ordre). Valeurs runtime **confirmées** :
+- Tick size **0.00001**, tick value **1.00 USC** (profit=loss), **freeze level 0**, point 0.00001.
+- Trade mode **4 (FULL)**, exécution **2 (MARKET)**, remplissage **3 (FOK|IOC)**.
+- **Offset serveur confirmé à la seconde** : 07:55:10 serveur = 07:55:10 UTC ⇒ **UTC+00:00**,
+  `offsetVerified=true` (DST à re-vérifier).
+- Spread observé **~0,6 pip** (3 relevés ~08:00 serveur) ; relevés LDN/NY + fin de journée à compléter.
+- `CONFIGURATION.md` / `SPECS-EXNESS.md` : valeurs runtime confirmées, offset vérifié, spread observé.
 ### Notes
 - Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** (acceptée) ;
-  phase **collecte des specs** en cours → restent offset GMT, commission, approvisionnement, puis autorisation explicite.
+  **collecte des specs terminée** → il ne reste que l'**autorisation explicite** de développer (+ suivi DST/spread, non bloquant).
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

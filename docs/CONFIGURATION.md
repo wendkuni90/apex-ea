@@ -140,8 +140,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits). EURUSDc observé ~**0,6 pip** (flottant, 2026-12-04) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
 | `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit |
-| `InpServerGmtOffsetHours` | int | 0 (**observé +00:00 le 2026-12-04, provisoire**) | information de **correspondance/vérification** serveur↔GMT/UTC ; **jamais appliquée comme conversion** des heures configurées, et non utilisée pour filtrer tant que non vérifiée |
-| `InpServerGmtOffsetVerified` | bool | false | reste `false` jusqu'à un **2e relevé serveur/UTC à la seconde près** (+ contrôle DST) ; tant que `false`, la session n'est **jamais** présentée comme « correctement filtrée » |
+| `InpServerGmtOffsetHours` | int | 0 (**+00:00 confirmé à la seconde, 2026-12-04**) | serveur Exness en **UTC** ; information de **correspondance** serveur↔UTC, **jamais appliquée comme conversion** des heures configurées |
+| `InpServerGmtOffsetVerified` | bool | **true** (saison en cours ; **DST à re-vérifier**) | confirmé par 2 relevés (07:55:10 serveur = 07:55:10 UTC) ; re-contrôle requis après un changement saisonnier |
 | `InpRequireVerifiedSession` | bool | false | si `true` et offset non vérifié ⇒ **abstention totale** `ABST_SESSION_UNVERIFIED` ; v0.2 : `false` (fenêtre serveur brute, statut journalisé) |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |
 
@@ -171,7 +171,9 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 `SYMBOL_TRADE_STOPS_LEVEL`, `SYMBOL_TRADE_FREEZE_LEVEL`, `SYMBOL_TRADE_CONTRACT_SIZE`,
 `ACCOUNT_CURRENCY`, `ACCOUNT_LEVERAGE`, `ACCOUNT_MARGIN_MODE`.
 
-> **Valeurs confirmées (2026-12-04, EURUSDc / Standard Cent — voir [`SPECS-EXNESS.md`](SPECS-EXNESS.md)) :**
-> `DIGITS=5`, `CONTRACT_SIZE=1000` EUR, `VOLUME_MIN=0.01`, `VOLUME_MAX=200`, `VOLUME_STEP=0.01`,
-> `STOPS_LEVEL=0`, `ACCOUNT_CURRENCY=USC`, `ACCOUNT_LEVERAGE=100`, `ACCOUNT_MARGIN_MODE=Hedge`, trade FULL.
-> **Encore à lire au runtime :** `TICK_VALUE`, `TICK_SIZE`, `FREEZE_LEVEL` (absents de la fenêtre Spécification).
+> **Valeurs confirmées (2026-12-04, EURUSDc / Standard Cent — relevé runtime `APEX_ReadSpecs`, voir
+> [`SPECS-EXNESS.md`](SPECS-EXNESS.md)) :** `DIGITS=5`, `POINT=0.00001`, `CONTRACT_SIZE=1000` EUR,
+> `VOLUME_MIN=0.01`, `VOLUME_MAX=200`, `VOLUME_STEP=0.01`, `STOPS_LEVEL=0`, **`FREEZE_LEVEL=0`**,
+> **`TICK_SIZE=0.00001`**, **`TICK_VALUE=1.00 USC`** (profit=loss), **trade=FULL(4)**, **exec=MARKET(2)**,
+> **filling=FOK|IOC(3)**, `ACCOUNT_CURRENCY=USC`, `ACCOUNT_LEVERAGE=100`, `ACCOUNT_MARGIN_MODE=Hedge`.
+> Toutes les inconnues runtime sont **levées**. Ces valeurs restent **lues dynamiquement** (priment sur le doc).
