@@ -134,8 +134,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 |---|---|---|---|
 | `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
-| `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23) ; `start > end` ⇒ fenêtre passant minuit |
-| `InpServerGmtOffsetHours` | int | 0 (**à confirmer**) | offset GMT **présumé** du serveur Exness — non utilisé pour filtrer tant que non vérifié |
+| `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit |
+| `InpServerGmtOffsetHours` | int | 0 (**à confirmer**) | information de **correspondance/vérification** serveur↔GMT ; **jamais appliquée comme conversion** des heures configurées, et non utilisée pour filtrer tant que non vérifiée |
 | `InpServerGmtOffsetVerified` | bool | false | tant que `false`, la session n'est **jamais** présentée comme « correctement filtrée » (ni « Londres/NY ») |
 | `InpRequireVerifiedSession` | bool | false | si `true` et offset non vérifié ⇒ **abstention totale** `ABST_SESSION_UNVERIFIED` ; v0.2 : `false` (fenêtre serveur brute, statut journalisé) |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |

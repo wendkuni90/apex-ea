@@ -1,8 +1,10 @@
-# PLAN TECHNIQUE — APEX v0.2 (révision 6)
+# PLAN TECHNIQUE — APEX v0.2 (révision 6.1)
 
-**Statut : proposition révisée, à valider.** Aucune implémentation — **aucune autorisation de développement**.
+**Statut : révision 6 acceptée sur le plan architectural (revue #5).** Révision **6.1 = 3 précisions ciblées**
+(pas une nouvelle revue complète). Prochaine étape : **collecte des specs réelles Exness via MT5**, puis
+autorisation explicite. Aucune implémentation — **aucune autorisation de développement**.
 Cette révision est **uniquement documentaire** : aucun fichier de code n'a été créé ni modifié.
-**Révisé le 2026-12-04** (révision 6 — revue stratégique #5 : corrections mathématiques & robustesse).
+**Révisé le 2026-12-04** (révision 6 : revue stratégique #5 ; 6.1 : précisions ATR M15 / contrôles ATR runtime / heures de session).
 **Contrainte absolue :** mode **analyse seule** — **0 ordre** (réel, démo, ou simulé dans le
 Strategy Tester). Dispositif de contrôle et **ses limites** au §12.
 
@@ -51,6 +53,13 @@ insuffisant · robustesse RiskManager · `stopsLevel` BUY/SELL + snapshot Bid/As
 | 8 | `Configuration::Validate` & contrôles financiers **incomplets** | Contrôles ajoutés (params > 0, finitude, equity/spread/prix/budget/marge finis, `entry−SL > 0`, faisabilité des ratios de rejet) | §5.1, §8.0 |
 | 9 | Filtre de session **sous-spécifié** (offset serveur non vérifié) | Heures, **fuseau de référence (serveur)**, DST, comportement **tant que l'offset n'est pas vérifié** (jamais « filtré » par défaut) | §5.5, §4 |
 | 10 | — | Fichier complet R6 + traçabilité + changelog + points en attente + déclaration | ce doc, §2, CHANGELOG |
+
+**R6.1 (précisions ciblées, post-acceptation — ni stratégie, ni poids, ni formules, ni périmètre modifiés) :**
+| # | Précision | Section |
+|---|---|---|
+| a | **ATR M15** ajouté au tableau des indicateurs (réf. de `a_M15`) + intégré à `barsRequis(M15)` | §5.6, §5.4 |
+| b | Contrôles **runtime ATR > 0** (ATR M15/M5/M1, MM(ATR) M1) avant tout usage en dénominateur/référence ⇒ `DATA_INVALIDE` sinon | §5.4 |
+| c | Heures de session **interprétées en heure serveur**, sans conversion ; l'offset GMT = correspondance/vérification, jamais appliqué implicitement | §5.5 |
 
 ---
 
@@ -144,7 +153,7 @@ reqFract   = InpStruct_LookbackBars + InpStruct_FractalDepth + 1      // fenêtr
 ```
 **Besoin par unité de temps** (selon les indicateurs réellement lus sur chaque TF) :
 ```
-barsRequis(M15) = max( reqEMA(InpEMA_Slow), reqADX(InpADX_Period) )
+barsRequis(M15) = max( reqEMA(InpEMA_Slow), reqADX(InpADX_Period), reqATR(InpATR_Period) )  // ATR M15 = réf. a_M15 (§7.6)
 barsRequis(M5)  = max( reqEMA(InpEMA_Slow), reqATR(InpATR_Period), reqFract )
 barsRequis(M1)  = max( reqRSI(InpRSI_Period), reqATR(InpATR_Period), reqATRMA )
 ```
@@ -153,6 +162,11 @@ barsRequis(M1)  = max( reqRSI(InpRSI_Period), reqATR(InpATR_Period), reqATRMA )
 - Chaque `CopyBuffer`/`CopyRates` est contrôlé : **nombre d'éléments copiés = demandé** et **toutes**
   les valeurs lues finies (`MathIsValidNumber`). Un buffer incomplet ou une valeur non finie ⇒
   **aucun signal** (`DATA_INVALIDE`). **Jamais de signal sur données manquantes/invalides.**
+- **Références ATR runtime (précision) :** avant tout calcul qui les emploie comme **dénominateur** ou
+  **référence** de normalisation — `ATR_M15[1]`, `ATR_M5[1]`, `ATR_M1[1]` et `MM(ATR)_M1[1]` — on exige
+  chacune **finie et strictement positive** (`> 0`). Si l'une est `≤ 0` ou non finie ⇒ **aucun signal**
+  (`DATA_INVALIDE`). Cela protège : canal LATERAL et `atrRatio` (§6), `delta` du retracement (§7A), SL (§7.5),
+  `a_M15`/`a_M5` et `room` du scoring (§7.6). **Aucune division par une référence nulle ou invalide.**
 
 ### 5.5 Filtre de session (correction 9)
 Objectif : n'évaluer que dans une **fenêtre horaire** configurable, sans **présumer** le fuseau du
@@ -160,7 +174,10 @@ serveur Exness.
 - **Heures configurables :** `InpSessionStartHour` / `InpSessionEndHour` (entiers 0–23) ; fenêtre
   passant minuit gérée (`start > end` ⇒ fenêtre `[start,24[ ∪ [0,end[`).
 - **Fuseau de référence = heure du serveur** (`TimeTradeServer()` / horodatage des barres). MT5 raisonne
-  en heure serveur ; c'est l'unique base **certaine**. La correspondance serveur→GMT dépend du broker.
+  en heure serveur ; c'est l'unique base **certaine**. **`InpSessionStartHour`/`InpSessionEndHour` sont
+  interprétées directement en heure serveur** : elles ne subissent **aucune conversion**. `InpServerGmtOffsetHours`
+  est une information de **correspondance et de vérification** (pour situer la fenêtre serveur par rapport à
+  GMT/Londres/NY) — il n'est **jamais** appliqué pour décaler implicitement les heures configurées.
 - **Offset & DST :** `InpServerGmtOffsetHours` (défaut `0`, **à confirmer**) et
   `InpServerGmtOffsetVerified` (défaut **`false`**). Exness peut appliquer un **changement d'heure
   saisonnier** (DST) → l'offset n'est pas une constante tant qu'il n'est pas vérifié empiriquement.
@@ -183,7 +200,10 @@ Valeurs **par défaut = hypothèses expérimentales à confirmer** (§15) ; elle
 | EMA lente | M15, M5 | 50 | EMA | `[1]` | `InpEMA_Slow` |
 | ADX | M15 | 14 | Wilder (DI⁺/DI⁻ lissés, ADX lissé) | `[1]` | `2×InpADX_Period` |
 | RSI | M1 | 14 | Wilder | `[1]` et `[2]` | `InpRSI_Period + 2` |
-| ATR | M5, M1 | 14 | Wilder | `[1]` (et `[i]` pour le canal M5) | `InpATR_Period` |
+| ATR | **M15**, M5, M1 | 14 | Wilder | `[1]` (et `[i]` pour le canal M5) | `InpATR_Period` |
+
+> **ATR M15** sert de référence de normalisation au sous-score d'alignement M15 (`a_M15`, §7.6). Son
+> besoin historique est intégré à `barsRequis(M15)` (§5.4) et sa valeur est contrôlée `> 0` au runtime (§5.4).
 | MM(ATR) | M1 | 50 (`InpVol_ATR_MA_Period`) | **SMA sur la série ATR** (`iATR` → moyenne) | `[1]` | `InpATR_Period + InpVol_ATR_MA_Period` |
 | Fractales | M5 | profondeur 2, fenêtre 20 | fractale N-barres (`low[i] < low[i±k]`, `k∈[1,depth]`) | `i ≥ 1 + InpStruct_FractalDepth` | `InpStruct_LookbackBars + InpStruct_FractalDepth + 1` |
 

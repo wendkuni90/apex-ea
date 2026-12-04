@@ -67,9 +67,19 @@ Révision **uniquement documentaire** (aucun fichier de code créé/modifié). 1
   présentée comme filtrée tant que l'offset n'est pas vérifié (`ABST_SESSION_UNVERIFIED` optionnel).
 - Livrable : `PLAN-v0.2.md` complet en R6 + traçabilité R5→R6 (§2) + déclaration « aucune implémentation ».
 - `CONFIGURATION.md` : poids de scoring (5 composantes), paramètres de session, faisabilité des ratios de rejet.
+#### Révision 6.1 (précisions ciblées — révision 6 acceptée, revue #5) — 2026-12-04
+Révision 6 **acceptée sur le plan architectural**. 3 précisions ciblées (ni stratégie, ni poids, ni
+formules, ni périmètre modifiés) :
+- **ATR M15** ajouté au tableau des indicateurs (§5.6) — référence de normalisation du sous-score
+  d'alignement M15 — et intégré à `barsRequis(M15)` (§5.4).
+- **Contrôles runtime ATR > 0** : `ATR_M15`, `ATR_M5`, `ATR_M1`, `MM(ATR)_M1` exigés finis et strictement
+  positifs avant tout usage en dénominateur/référence ⇒ `DATA_INVALIDE` sinon (§5.4).
+- **Heures de session** interprétées **directement en heure serveur**, sans conversion ; l'offset GMT est
+  une information de correspondance/vérification, jamais appliquée implicitement (§5.5).
+- `CONFIGURATION.md` : note de conversion des heures de session / rôle de l'offset.
 ### Notes
-- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 6**,
-  en attente de la revue stratégique avant validation.
+- Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** ;
+  **révision 6 acceptée** → prochaine étape = collecte des specs réelles Exness via MT5, puis autorisation explicite.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

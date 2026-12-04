@@ -65,7 +65,7 @@ compte Standard classique).
 
 - **Aucune ligne de code de trading n'est encore écrite.** On est en phase d'architecture.
 - **Livrables produits :** un **rapport technique v0.1** (architecture, stratégies, risques,
-  protocole de validation) et un **plan technique v0.2** actuellement en **révision 6**
+  protocole de validation) et un **plan technique v0.2** en **révision 6.1** (**révision 6 acceptée** sur le plan architectural)
   (formules détaillées : §5 données/validations + tableau des indicateurs, §6 classification + canal ATR,
   §7 signaux + scoring /100 à **5 composantes** + invalidation fractale complète, §8 risque + alignement
   volume ancré sur volMin + vérification numérique BUY/SELL du spread — **à transmettre en entier**, pas en résumé).
@@ -95,8 +95,8 @@ compte Standard classique).
 
 ## 6. Le workflow convenu (ordre des étapes)
 
-1. **Finaliser le plan v0.2** (révision 6) → tu le valides.
-2. **Connecter Exness à MT5** → récupérer le **nom exact** du symbole EUR/USD et les specs du
+1. **Plan v0.2 (révision 6) accepté** sur le plan architectural ; révision 6.1 = 3 précisions ciblées intégrées. ✅
+2. **Connecter Exness à MT5** (**étape en cours**) → récupérer le **nom exact** du symbole EUR/USD et les specs du
    compte Standard Cent.
 3. **Vérifier les paramètres réels** : devise du compte, équité, levier, taille du contrat,
    valeur du tick, volume min, pas de volume, spread, conditions de négociation.
@@ -126,9 +126,10 @@ critères de validation.
 
 ## 9. Ce que j'attends de toi maintenant (ChatGPT)
 
-Reprends ton rôle de **direction stratégique**. La prochaine décision est la **validation
-finale de la révision 6 du plan v0.2** (ou de nouveaux ajustements). Après validation, on passe
+Reprends ton rôle de **direction stratégique**. La révision 6 est **acceptée** (révision 6.1 = précisions
+ciblées). La prochaine étape est la **collecte des specs réelles du compte Exness via MT5**, puis ton
+**autorisation explicite** de développer. Après validation, on passe
 à la connexion MT5 et à la récupération des specs réelles, puis à l'autorisation d'implémenter.
 
 *(Claude Code conserve l'ensemble du détail dans le dépôt du projet : `RAPPORT-TECHNIQUE-v0.1.md`,
-`PLAN-v0.2.md` révision 6, `CONFIGURATION.md`, `DECISIONS.md`, `CHANGELOG.md`.)*
+`PLAN-v0.2.md` révision 6.1, `CONFIGURATION.md`, `DECISIONS.md`, `CHANGELOG.md`.)*

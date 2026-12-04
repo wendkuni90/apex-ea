@@ -310,3 +310,79 @@ Reporter à la version concernée
 Mon objectif : commencer le développement après la révision 6 et la vérification MT5, pas après une révision 20.
 
 Et surtout, nous ne cherchons pas à prouver que la stratégie est rentable avant de coder. Nous cherchons d'abord à construire un EA d'analyse fiable. La rentabilité sera une question expérimentale ultérieure, avec des données historiques, des tests hors échantillon et des coûts réalistes.
+
+Cette fois, je vais être clair : on ne va pas demander une révision 7 complète. La révision 6 est suffisamment aboutie pour sortir de la phase de conception. Continuer à chercher la perfection documentaire avant d'écrire la moindre ligne de code serait contre-productif.
+
+J'ai examiné les corrections de R6. Elles répondent correctement à plusieurs problèmes importants : scoring RR non discriminant, structure fractale menacée, calcul du volume, valeurs financières invalides, historique nécessaire et gestion du spread BUY/SELL.
+
+Il reste néanmoins quelques points précis à régler.
+1. Les derniers points à corriger
+À corriger avant de figer le plan
+1. ATR M15 manquant dans le tableau des indicateurs
+
+Le scoring utilise :
+
+a_TF = clamp(d × (EMA9_TF − EMA50_TF) / (InpAlignRefATR × ATR_TF), 0, 1)
+
+Il faut donc un ATR_M15 pour calculer a_M15. Or le tableau §5.6 ne prévoit l'ATR que sur M5 et M1.
+
+Solution : ajouter l'ATR M15, période 14 par défaut, méthode Wilder, shift [1], et l'intégrer aux besoins historiques M15.
+
+2. Vérifications des valeurs ATR
+
+Il ne suffit pas de vérifier que les valeurs sont finies. Il faut également refuser les calculs lorsque les dénominateurs sont nuls ou négatifs :
+- ATR_M1 > 0
+- ATR_M5 > 0
+- ATR_M15 > 0
+- MM(ATR)_M1 > 0
+Sinon, le scoring, les ratios de volatilité et les distances de retracement peuvent devenir invalides.
+
+3. Fenêtre de session
+
+Préciser que les heures configurées sont des heures serveur. L'offset GMT sert à documenter la correspondance avec UTC, et ne doit pas être utilisé pour transformer implicitement les heures de la fenêtre.
+
+Ce sont des corrections ciblées, pas une raison de refaire tout le document.
+2. Ce qui peut rester en attente
+Ces éléments ne doivent plus bloquer le développement de la v0.2 :
+Élément	Traitement
+Commission Exness	UNAVAILABLE par défaut
+Périodes des indicateurs	Valeurs expérimentales configurables
+Seuils de volatilité	Configurables, à calibrer ultérieurement
+Spread maximal	À renseigner après observation sur MT5
+Session et fuseau Exness	À vérifier sur MT5
+RR basé sur un objectif de marché	Hors périmètre v0.2
+Limite journalière réellement opérationnelle	Hors périmètre v0.2
+On ne doit pas bloquer l'architecture d'un EA d'analyse parce que certaines valeurs expérimentales ne sont pas encore calibrées.
+3. Voici ce que je propose maintenant
+1. Clore la revue documentaire
+   
+   R6 est acceptée sur le plan architectural, sous réserve des trois précisions ci-dessus. Pas de nouvelle révision complète.
+2. Connecter Exness à MT5
+   
+   Récupérer le véritable nom du symbole EUR/USD, les spécifications du contrat, les volumes minimum et maximum, le pas de volume, les niveaux Stops/Freeze, le levier, la devise du compte et les autres paramètres nécessaires.
+3. Valider les paramètres réels
+   
+   Comparer les données MT5 aux hypothèses de configuration et déterminer les valeurs qui peuvent être renseignées sans supposition.
+4. Autoriser le développement v0.2
+   
+   Claude Code commence l'architecture et l'implémentation MQL5 native, avec contrôle strict du mode analyse seule et zéro ordre.
+5. Compiler et tester
+   
+   Vérifier les modules, les calculs, les journaux CSV et l'absence absolue de trades dans le Strategy Tester.
+4. Ce que tu peux dire à Claude maintenant
+J'ai terminé la revue stratégique de la révision 6.
+
+La révision 6 est acceptée sur le plan architectural. Je ne souhaite pas une nouvelle révision complète du document : nous devons maintenant sortir de la phase de conception et avancer vers l'implémentation.
+
+Il reste trois précisions à intégrer, sans relancer une revue documentaire complète :
+1. Ajouter ATR M15 dans le tableau des indicateurs (§5.6), puisqu'il est utilisé dans la normalisation du score d'alignement M15 (§7.6). Mettre à jour les besoins historiques correspondants.
+2. Ajouter les contrôles runtime exigeant des valeurs strictement positives pour ATR M1, ATR M5, ATR M15 et MM(ATR) M1 avant tout calcul qui les utilise comme dénominateurs ou références.
+3. Préciser que les heures de session configurées sont exprimées en heure serveur. L'offset GMT est une information de correspondance et de vérification, pas une conversion implicite des heures configurées.
+Ne modifie pas la stratégie, les pondérations, les formules ou le périmètre de la v0.2.
+
+Après ces précisions, nous passons directement à la collecte des spécifications réelles du compte Exness via MT5.
+
+Aucune implémentation ne doit commencer avant cette collecte et mon autorisation explicite. La contrainte reste absolue : analyse seule, zéro ordre, y compris dans le Strategy Tester.
+
+Merci de ne pas proposer une nouvelle révision complète du plan.
+Mon arbitrage : R6 est la dernière grande revue de conception. Après les trois corrections et la collecte des spécifications MT5, on passe au code. On ne va pas faire R7, R8, R9 pour perfectionner un document alors que le véritable travail technique n'a même pas commencé.

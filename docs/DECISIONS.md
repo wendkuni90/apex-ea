@@ -133,8 +133,17 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
   décisions arrêtées **conservées** ; déclaration explicite « aucune implémentation ». · ✅
 - Plan `docs/PLAN-v0.2.md` **révision 6** — en attente d'une revue avant validation. **Statut : aucune autorisation de développement.**
 
+## 2026-12-04 — revue stratégique #5 : **révision 6 acceptée** + précisions 6.1
+- **Révision 6 acceptée sur le plan architectural.** Pas de nouvelle révision complète demandée.
+- 3 précisions ciblées intégrées (ni stratégie, ni poids, ni formules, ni périmètre modifiés) :
+  (a) **ATR M15** ajouté au tableau des indicateurs (réf. de `a_M15`) + intégré à `barsRequis(M15)` ;
+  (b) **contrôles runtime ATR > 0** (ATR M15/M5/M1, MM(ATR) M1) avant tout usage en dénominateur/référence ⇒ `DATA_INVALIDE` ;
+  (c) **heures de session interprétées en heure serveur, sans conversion** ; l'offset GMT = correspondance/vérification, jamais appliqué implicitement. · ✅
+- Plan `docs/PLAN-v0.2.md` **révision 6.1**. **Prochaine étape = collecte des specs réelles Exness via MT5**,
+  puis **autorisation explicite** avant toute implémentation. Contrainte absolue maintenue : **analyse seule, 0 ordre** (y compris Strategy Tester).
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- Dernière revue stratégique (ChatGPT) de la révision 6, puis validation du plan.
+- **Collecte des specs réelles Exness via MT5** (étape suivante convenue), puis autorisation explicite de développer.
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique.
 - Valeurs par défaut des seuils & références de scoring à confirmer.
 - Commission réelle Exness Standard Cent (ou confirmer indisponible).
