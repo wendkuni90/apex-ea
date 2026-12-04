@@ -180,6 +180,16 @@ Correction ciblée (périmètre : **`tools/check_no_trading.ps1`** uniquement + 
   bash+PowerShell **21/21 parité** (dont mode staged) + cas 0.1.2. Compilation **0/0**, `src/` intact.
 - Fichier : `tools/check_no_trading.ps1`.
 
+#### APEX v0.2 — Lot 0.1.4 : parser staged PowerShell — tolérance stricte du NUL terminal — 2026-12-04
+Correction ciblée (périmètre : **`tools/check_no_trading.ps1`** + journaux).
+- Le `continue` sur **tout** enregistrement vide tolérait des NUL parasites. Désormais **seul le NUL terminal
+  final** (ou l'unique élément vide d'un index vide) est toléré ; tout élément vide **initial ou intermédiaire**
+  ⇒ **`Fail-Op` / code 2**. Boucle indexée distinguant la position du vide.
+- Tests (bloc réel) : flux vide ⇒ 0 item (refus code 1 ultérieur) ; valide + NUL final ⇒ accepté ; double NUL
+  intermédiaire ⇒ 2 ; NUL initial ⇒ 2 ; NUL seul ⇒ 2. Non-régression parser 0.1.3 (sans TAB/mode invalide ⇒ 2)
+  + batterie 0.1/0.1.1 **21/21 parité** + cas 0.1.2. Compilation **0/0**, `src/` intact.
+- Fichier : `tools/check_no_trading.ps1`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

@@ -126,8 +126,17 @@ if ($MODE -eq 'staged') {
   # ligne-a-ligne ; un nom contenant TAB/LF/CR reste dans un seul enregistrement.
   $z = Invoke-GitZ @('-C', $ROOT, 'ls-files', '-s', '-z', '--', 'src', 'tests')
   if ($z.Code -ne 0) { Fail-Op "git ls-files -s -z KO (code $($z.Code))." }
-  foreach ($rec in ($z.Out -split "`0")) {
-    if ($rec -eq '') { continue }   # unique element vide terminal du flux -z
+  # `git ls-files -s -z` termine CHAQUE enregistrement par un NUL : le decoupage
+  # produit donc un dernier element vide (terminateur). Un index vide donne une
+  # sortie vide => un seul element vide. SEUL cet element vide FINAL est tolere ;
+  # tout element vide initial ou intermediaire (NUL en trop) = flux malforme => 2.
+  $parts = $z.Out -split "`0"
+  for ($i = 0; $i -lt $parts.Count; $i++) {
+    $rec = $parts[$i]
+    if ($rec -eq '') {
+      if ($i -eq ($parts.Count - 1)) { continue }   # terminateur NUL final (ou index vide : @(''))
+      Fail-Op "enregistrement vide inattendu (NUL initial/intermediaire, position $i) : flux git malforme."
+    }
     # Format attendu : "<mode> <sha> <stage><TAB><chemin>". Toute deviation est
     # une anomalie operationnelle -> code 2 (fail-closed). On n'ignore JAMAIS
     # silencieusement un enregistrement inattendu.

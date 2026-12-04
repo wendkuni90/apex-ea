@@ -264,6 +264,16 @@ Correction unique, périmètre **`tools/check_no_trading.ps1`** (+ journaux) :
 - Non-régression bash+PowerShell **21/21 en parité** (dont staged) + cas 0.1.2 ; compilation **0/0** ; `src/`
   intact ; liste blanche inchangée. · ✅
 
+## 2026-12-04 — Lot 0.1.4 : parser PowerShell, tolérance stricte du NUL terminal (revue ChatGPT)
+Dernier cas fermé, périmètre **`tools/check_no_trading.ps1`** (+ journaux) :
+- Un `continue` tolérait **tout** enregistrement vide du flux `-z`. Désormais, boucle **indexée** : seul le
+  **dernier** élément vide (terminateur NUL final, ou unique élément d'un index vide) est accepté ; un vide
+  **initial ou intermédiaire** (NUL en trop) ⇒ **`Fail-Op` / code 2**. Distinction nette entre « sortie git
+  réellement vide » (index sans entrée) et « flux contenant des enregistrements ». · ✅
+- Tests (bloc réel) : flux vide (0 item, refus 1 ensuite), valide + NUL final (accepté), double NUL (2),
+  NUL initial (2), NUL seul (2) ; non-régression 0.1.3 + batterie 21/21 parité + 0.1.2 ; compil **0/0** ;
+  `src/` intact ; liste blanche inchangée. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
