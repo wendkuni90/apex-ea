@@ -28,6 +28,27 @@ if ! command -v bash >/dev/null 2>&1; then
   exit 1
 fi
 
+# -----------------------------------------------------------------------------
+# Coherence scanner EXECUTE (working tree) == scanner COMMITE (index).
+# Le hook lance le scanner du working tree, mais le commit enregistre le contenu
+# de l'index. Pour qu'aucune version du garde-fou differente de celle committee
+# ne puisse autoriser le commit, on exige, pour chaque fichier de securite :
+#   (a) presence dans l'index ; (b) contenu working tree identique a l'index.
+# Sinon : refus (fail-closed). `--no-verify` / core.hooksPath restent des limites
+# git documentees (hors de portee d'un hook).
+# -----------------------------------------------------------------------------
+GUARD_FILES="tools/check_no_trading.sh tools/check_no_trading.ps1 tools/githooks/pre-commit"
+for f in $GUARD_FILES; do
+  if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
+    echo "[pre-commit] COMMIT REFUSE : fichier de securite absent de l'index : $f." >&2
+    exit 1
+  fi
+  if ! git diff --quiet -- "$f"; then
+    echo "[pre-commit] COMMIT REFUSE : $f differe entre l'index (committe) et le working tree (execute)." >&2
+    exit 1
+  fi
+done
+
 bash "$SCAN" --staged
 rc=$?
 if [ "$rc" -ne 0 ]; then

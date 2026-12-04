@@ -27,6 +27,21 @@ function Fail-Op([string]$m) { [Console]::Error.WriteLine("[scan] ECHEC ($MODE):
 
 if ($null -ne $Rest -and @($Rest).Count -gt 0) { Fail-Op "option inconnue '$($Rest -join ' ')'." }
 
+# Execute git et recupere stdout BRUT (une seule chaine), sans que PowerShell ne
+# decoupe sur les retours a la ligne -- indispensable pour une sortie `-z`
+# NUL-terminee dont un chemin pourrait contenir LF/CR.
+function Invoke-GitZ([string[]]$GitArgs) {
+  $q = ($GitArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = 'git'; $psi.Arguments = $q
+  $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+  $psi.UseShellExecute = $false
+  $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+  $p = [System.Diagnostics.Process]::Start($psi)
+  $out = $p.StandardOutput.ReadToEnd(); [void]$p.StandardError.ReadToEnd(); $p.WaitForExit()
+  return [pscustomobject]@{ Out = $out; Code = $p.ExitCode }
+}
+
 # racine depot
 $ROOT = $null
 try { $ROOT = (& git rev-parse --show-toplevel 2>$null) } catch { $ROOT = $null }
@@ -104,31 +119,26 @@ function Bad-Name([string]$p) { return ($p -match "[`t`n`r]") }
 
 # --- Enumeration + politique liens symboliques -----------------------------
 if ($MODE -eq 'staged') {
-  try { & git -C $ROOT rev-parse --is-inside-work-tree 2>$null | Out-Null } catch { Fail-Op "depot git invalide." }
+  & git -C $ROOT rev-parse --is-inside-work-tree 2>$null | Out-Null
   if ($LASTEXITCODE -ne 0) { Fail-Op "depot git invalide." }
 
-  $sidx = & git -C $ROOT ls-files -s -- src tests 2>$null
-  if ($LASTEXITCODE -ne 0) { Fail-Op "git ls-files -s KO." }
-  foreach ($l in $sidx) {
-    if ($l -match '^(\d+)\s+\S+\s+\d+\t(.+)$') {
-      $gitMode = $matches[1]; $path = $matches[2]
-      if ($path -notmatch '\.(mq5|mqh)$') { continue }
-      if (Bad-Name $path) { Fail-Op "nom de fichier interdit (tab/newline): $path" }
-      if ($gitMode -eq '120000') { $violations.Add("  SYMLINK interdit | $path (lien symbolique dans l'index)"); continue }
-    }
-  }
-  $paths = & git -C $ROOT ls-files -- src tests 2>$null
-  if ($LASTEXITCODE -ne 0) { Fail-Op "git ls-files KO." }
-  foreach ($p in $paths) {
-    if ($p -notmatch '\.(mq5|mqh)$') { continue }
-    if (Bad-Name $p) { Fail-Op "nom de fichier interdit (tab/newline): $p" }
-    # ne pas relire le contenu d'un lien symbolique (deja signale)
-    $isLink = $false
-    foreach ($l in $sidx) { if ($l -match '^120000\s+\S+\s+\d+\t([^\t]+)$' -and $matches[1] -eq $p) { $isLink = $true; break } }
-    if ($isLink) { continue }
-    try { $blob = & git -C $ROOT show (":" + $p) 2>$null } catch { Fail-Op "git show KO pour '$p'." }
-    if ($LASTEXITCODE -ne 0) { Fail-Op "git show KO pour '$p'." }
-    $items.Add([pscustomobject]@{ Rel = $p; Lines = @($blob) })
+  # Enumeration NUL-terminee (mode + chemin), lecture brute : aucun decoupage
+  # ligne-a-ligne ; un nom contenant TAB/LF/CR reste dans un seul enregistrement.
+  $z = Invoke-GitZ @('-C', $ROOT, 'ls-files', '-s', '-z', '--', 'src', 'tests')
+  if ($z.Code -ne 0) { Fail-Op "git ls-files -s -z KO (code $($z.Code))." }
+  foreach ($rec in ($z.Out -split "`0")) {
+    if ($rec -eq '') { continue }
+    $tab = $rec.IndexOf("`t")
+    if ($tab -lt 0) { continue }
+    $meta = $rec.Substring(0, $tab); $path = $rec.Substring($tab + 1)
+    $gitMode = ($meta -split '\s+')[0]
+    # rejet TAB/LF/CR AVANT tout filtrage (aucune source ignoree a cause du nom)
+    if (Bad-Name $path) { Fail-Op "nom interdit (tab/lf/cr) dans l'index: $path" }
+    if ($path -notmatch '\.(mq5|mqh)$') { continue }
+    if ($gitMode -eq '120000') { $violations.Add("  SYMLINK interdit | $path (lien symbolique dans l'index)"); continue }
+    try { $blob = & git -C $ROOT show (":" + $path) 2>$null } catch { Fail-Op "git show KO pour '$path'." }
+    if ($LASTEXITCODE -ne 0) { Fail-Op "git show KO pour '$path'." }
+    $items.Add([pscustomobject]@{ Rel = $path; Lines = @($blob) })
   }
 } else {
   $src = Join-Path $ROOT 'src'

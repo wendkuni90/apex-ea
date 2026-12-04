@@ -45,11 +45,14 @@ trap 'rm -rf "$TMPD"' EXIT
 READERR=0
 
 # --- normalisation lexicale (sans toucher au systeme de fichiers) -----------
+# Decoupage via `read -ra` (pas `for seg in $p`) : AUCUNE expansion de motifs
+# (*, ?, []) ; chaque segment est traite comme une chaine LITTERALE.
 lexnorm() {
-  local p="$1" seg; local IFS='/'
+  local p="$1" seg; local -a parts=() st=()
   case "$p" in /*|[A-Za-z]:*) printf '__ABS__'; return ;; esac
-  local -a st=()
-  for seg in $p; do
+  local IFS='/'
+  read -ra parts <<< "$p"
+  for seg in "${parts[@]}"; do
     case "$seg" in
       ''|.) ;;
       ..) if [ "${#st[@]}" -eq 0 ]; then printf '__ESCAPE__'; return; fi
@@ -57,7 +60,7 @@ lexnorm() {
       *)  st+=("$seg") ;;
     esac
   done
-  printf '%s' "${st[*]}"
+  local IFS='/'; printf '%s' "${st[*]}"
 }
 
 # --- validation d'un #include "..." : 0 = autorise, 1 = refuse --------------
@@ -120,42 +123,48 @@ scan_one() {
   fi
 }
 
-bad_name() { case "$1" in *$'\n'*|*$'\t'*) return 0 ;; *) return 1 ;; esac; }
+bad_name() { case "$1" in *$'\n'*|*$'\t'*|*$'\r'*) return 0 ;; *) return 1 ;; esac; }
 
 # --- Enumeration + politique liens symboliques ------------------------------
 if [ "$MODE" = "staged" ]; then
   git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "[scan] ECHEC: depot git invalide." >&2; exit 2; }
-  SIDX="$(git -C "$ROOT" ls-files -s -- src tests 2>/dev/null)" || { echo "[scan] ECHEC: git ls-files -s KO." >&2; exit 2; }
-  if [ -n "$SIDX" ]; then
-    while IFS= read -r line; do
-      [ -z "$line" ] && continue
-      mode="${line%% *}"; path="${line#*$'\t'}"
-      case "$path" in *.[Mm][Qq][Hh]|*.[Mm][Qq]5) ;; *) continue ;; esac
-      [ "$mode" = "120000" ] && echo "  SYMLINK interdit | $path (lien symbolique dans l'index)" >> "$VIOL"
-    done <<< "$SIDX"
-  fi
-  IDXZ="$TMPD/idxz"
-  git -C "$ROOT" ls-files -z -- src tests > "$IDXZ" 2>/dev/null || { echo "[scan] ECHEC: git ls-files KO." >&2; exit 2; }
+  # Enumeration NUL-terminee (mode + chemin en une passe) : aucun decoupage
+  # ligne-a-ligne, les noms avec TAB/LF/CR restent dans un seul enregistrement.
+  SIDXF="$TMPD/sidx"
+  git -C "$ROOT" ls-files -s -z -- src tests > "$SIDXF" 2>/dev/null
+  rc=$?; [ "$rc" -ne 0 ] && { echo "[scan] ECHEC: git ls-files -s -z KO (rc=$rc)." >&2; exit 2; }
   n=0
-  while IFS= read -r -d '' p; do
-    case "$p" in *.[Mm][Qq][Hh]|*.[Mm][Qq]5) ;; *) continue ;; esac
-    bad_name "$p" && { echo "[scan] ECHEC: nom de fichier interdit (tab/newline): $p" >&2; exit 2; }
+  while IFS= read -r -d '' rec; do
+    # rec = "<mode> <sha> <stage><TAB><chemin>" ; le 1er TAB separe meta et chemin
+    meta="${rec%%$'\t'*}"; path="${rec#*$'\t'}"; mode="${meta%% *}"
+    # rejet TAB/LF/CR AVANT tout filtrage : aucune source ne peut etre ignoree
+    # silencieusement a cause de son nom.
+    bad_name "$path" && { echo "[scan] ECHEC: nom interdit (tab/lf/cr) dans l'index: $(printf '%q' "$path")" >&2; exit 2; }
+    case "$path" in *.[Mm][Qq][Hh]|*.[Mm][Qq]5) ;; *) continue ;; esac
+    if [ "$mode" = "120000" ]; then
+      echo "  SYMLINK interdit | $path (lien symbolique dans l'index)" >> "$VIOL"; continue
+    fi
     out="$TMPD/blob_$n"
-    git -C "$ROOT" show ":$p" > "$out" 2>/dev/null || { echo "[scan] ECHEC: git show KO pour '$p'." >&2; exit 2; }
-    printf '%s\n%s\n' "$p" "$out" >> "$LIST"; n=$((n + 1))
-  done < "$IDXZ"
+    git -C "$ROOT" show ":$path" > "$out" 2>/dev/null || { echo "[scan] ECHEC: git show KO pour '$path'." >&2; exit 2; }
+    printf '%s\n%s\n' "$path" "$out" >> "$LIST"; n=$((n + 1))
+  done < "$SIDXF"
 else
   [ -d "$ROOT/src" ] || { echo "[scan] ECHEC: src/ absent ou inaccessible ($ROOT/src)." >&2; exit 2; }
   roots=("$ROOT/src"); [ -d "$ROOT/tests" ] && roots+=("$ROOT/tests")
-  SYM="$(find "${roots[@]}" -type l -print 2>/dev/null)" || { echo "[scan] ECHEC: enumeration (find -type l) KO." >&2; exit 2; }
-  if [ -n "$SYM" ]; then
-    while IFS= read -r s; do echo "  SYMLINK interdit | ${s#$ROOT/}" >> "$VIOL"; done <<< "$SYM"
-  fi
+  # find : sortie NUL capturee dans un fichier + code retour CONTROLE ; une
+  # enumeration partielle ou en echec n'est JAMAIS traitee comme un succes.
+  SYMF="$TMPD/syms"
+  find "${roots[@]}" -type l -print0 > "$SYMF" 2>/dev/null
+  rc=$?; [ "$rc" -ne 0 ] && { echo "[scan] ECHEC: enumeration (find -type l) KO (rc=$rc)." >&2; exit 2; }
+  while IFS= read -r -d '' s; do echo "  SYMLINK interdit | ${s#$ROOT/}" >> "$VIOL"; done < "$SYMF"
+  FILF="$TMPD/files"
+  find "${roots[@]}" -type f \( -iname '*.mqh' -o -iname '*.mq5' \) -print0 > "$FILF" 2>/dev/null
+  rc=$?; [ "$rc" -ne 0 ] && { echo "[scan] ECHEC: enumeration (find) KO (rc=$rc)." >&2; exit 2; }
   while IFS= read -r -d '' abs; do
     rel="${abs#$ROOT/}"
-    bad_name "$rel" && { echo "[scan] ECHEC: nom de fichier interdit (tab/newline): $rel" >&2; exit 2; }
+    bad_name "$rel" && { echo "[scan] ECHEC: nom interdit (tab/lf/cr): $(printf '%q' "$rel")" >&2; exit 2; }
     printf '%s\n%s\n' "$rel" "$abs" >> "$LIST"
-  done < <(find "${roots[@]}" -type f \( -iname '*.mqh' -o -iname '*.mq5' \) -print0 2>/dev/null)
+  done < "$FILF"
 fi
 
 # --- #5 : aucune source => ECHEC --------------------------------------------

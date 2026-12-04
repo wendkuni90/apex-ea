@@ -153,6 +153,23 @@ strictement `OrderCalcProfit`/`OrderCalcMargin`). Trois défauts corrigés :
   MetaEditor **0/0** (inchangée, `src/` intact).
 - Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
 
+#### APEX v0.2 — Lot 0.1.2 : corrections complémentaires du garde-fou « 0 ordre » — 2026-12-04
+Micro-lot **exclusivement garde-fou** (aucun `.mq5/.mqh`, aucun module ; liste blanche inchangée). Quatre points :
+- **`find` fail-closed (bash)** : sortie NUL capturée en fichier, **code retour de `find` contrôlé** ; une
+  énumération partielle ou en échec ⇒ **code 2** (jamais un succès). Test FIND-1 (stub `find` KO).
+- **`lexnorm()` sans expansion de motifs** : découpage par `read -ra` (plus `for seg in $p`) ; `*`, `?`, `[]`
+  traités **littéralement** (aucun glob système). Politique identique bash/PowerShell. Tests PATH-2.
+- **Noms TAB/LF/CR** : énumération **NUL-terminée partout** (git `ls-files -s -z` ; PowerShell lit la sortie
+  brute via un process pour ne pas découper sur les newlines) ; rejet **avant** tout filtrage (aucune source
+  silencieusement ignorée). git refuse d'ailleurs ces noms à l'entrée de l'index (état inatteignable) ; la garde
+  reste une défense en profondeur (tests PATH-3/PATH-4).
+- **Cohérence scanner exécuté ↔ committé** : le hook refuse le commit si l'un des 3 fichiers de sécurité
+  (`check_no_trading.sh/.ps1`, `githooks/pre-commit`) **diffère entre l'index et le working tree**, garantissant
+  que le scanner qui valide est bien celui qui sera committé. Tests HOOK-3 (autorisé) / HOOK-4/5/6 (refusés).
+- **Tests** : non-régression 0.1/0.1.1 (21/21 parité) + FIND-1, PATH-2/3/4, HOOK-3..6. Compilation **0/0**,
+  `src/` intact.
+- Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

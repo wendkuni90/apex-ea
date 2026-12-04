@@ -236,6 +236,23 @@ aucun module ; liste blanche inchangée) :
 - **Non-inviolabilité assumée** : `--no-verify` et un `core.hooksPath` non configuré contournent le hook (limites
   git documentées) ; le scan reste une **défense en profondeur**, pas une preuve formelle. · ✅
 
+## 2026-12-04 — Lot 0.1.2 : corrections complémentaires du garde-fou (revue ChatGPT)
+Quatre corrections, **strictement dans le dispositif** (aucun `.mq5/.mqh`, aucun module ; liste blanche inchangée) :
+- **`find` contrôlé (bash)** : sortie NUL en fichier + **code retour vérifié** ; énumération partielle/KO ⇒ **2**. · ✅
+- **`lexnorm()` littéral** : `read -ra` au lieu de `for seg in $p` ⇒ plus d'expansion `*`/`?`/`[]`. Politique
+  **identique** bash/PowerShell (caractères spéciaux traités comme littéraux dans les chemins). · ✅
+- **TAB/LF/CR** : énumération **NUL-terminée partout** (git `ls-files -s -z` ; PowerShell lit la sortie brute via
+  `System.Diagnostics.Process` pour ne pas se fier à un découpage ligne) ; rejet **avant** filtrage. Constat : git
+  **refuse** ces noms à l'entrée de l'index (`update-index` « Ignoring path », `read-tree` « invalid path »), donc
+  l'état « staged avec TAB/NEWLINE » est **inatteignable** ; la garde `bad_name`/`Bad-Name` reste une défense en
+  profondeur (rejet vérifié unitairement des deux côtés). · ✅
+- **Cohérence scanner exécuté ↔ committé** : le hook lance le scanner du working tree mais committe l'index ;
+  il **refuse** désormais si l'un des 3 fichiers de sécurité diffère entre index et working tree
+  (`git diff --quiet`) ou est absent de l'index ⇒ le scanner validant est **nécessairement** celui committé.
+  HOOK-3 (modifié+staged, WT identique ⇒ autorisé) / HOOK-4/6 (WT≠index ⇒ refusé) / HOOK-5 (source interdite ⇒
+  refusé). Limite assumée : un hook **modifié localement** ou `--no-verify` restent hors de portée (git). · ✅
+- **Non-régression** : batterie 0.1/0.1.1 rejouée (21/21, parité) ; compilation **0/0** ; `src/` intact. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
