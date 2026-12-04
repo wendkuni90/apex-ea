@@ -170,6 +170,16 @@ Micro-lot **exclusivement garde-fou** (aucun `.mq5/.mqh`, aucun module ; liste b
   `src/` intact.
 - Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
 
+#### APEX v0.2 — Lot 0.1.3 : parser staged PowerShell fail-closed — 2026-12-04
+Correction ciblée (périmètre : **`tools/check_no_trading.ps1`** uniquement + journaux).
+- Le parsing de `git ls-files -s -z` **n'ignore plus silencieusement** un enregistrement inattendu : TAB absent,
+  métadonnées incomplètes ou mode/sha/stage invalides ⇒ **`Fail-Op` / code 2** (fail-closed). Validation
+  structurelle complète (`^[0-7]{6} (40|64 hex) [0-3]$`) **avant** extraction du mode.
+- Tests (bloc de parsing réel extrait du fichier) : sans TAB ⇒ 2 ; méta incomplète ⇒ 2 ; mode invalide ⇒ 2 ;
+  stage invalide ⇒ 2 ; enregistrement normal ⇒ inchangé ; index vide ⇒ 1 (refus ultérieur). Non-régression
+  bash+PowerShell **21/21 parité** (dont mode staged) + cas 0.1.2. Compilation **0/0**, `src/` intact.
+- Fichier : `tools/check_no_trading.ps1`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

@@ -253,6 +253,17 @@ Quatre corrections, **strictement dans le dispositif** (aucun `.mq5/.mqh`, aucun
   refusé). Limite assumée : un hook **modifié localement** ou `--no-verify` restent hors de portée (git). · ✅
 - **Non-régression** : batterie 0.1/0.1.1 rejouée (21/21, parité) ; compilation **0/0** ; `src/` intact. · ✅
 
+## 2026-12-04 — Lot 0.1.3 : parser staged PowerShell fail-closed (revue ChatGPT)
+Correction unique, périmètre **`tools/check_no_trading.ps1`** (+ journaux) :
+- Le `continue` sur enregistrement `git ls-files -s -z` mal formé **ignorait silencieusement** l'entrée — non
+  acceptable pour un scanner fail-closed. Désormais : TAB absent, métadonnées incomplètes, mode/sha/stage
+  invalides ⇒ **`Fail-Op` (code 2)** ; validation structurelle **complète** avant extraction du mode ; aucun
+  enregistrement inattendu n'est ignoré. · ✅
+- Tests sur le **bloc de parsing réel** : sans TAB / méta incomplète / mode invalide / stage invalide ⇒ 2 ;
+  enregistrement normal ⇒ traverse (pas de faux « malformé ») ; index vide ⇒ 1. · ✅
+- Non-régression bash+PowerShell **21/21 en parité** (dont staged) + cas 0.1.2 ; compilation **0/0** ; `src/`
+  intact ; liste blanche inchangée. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).

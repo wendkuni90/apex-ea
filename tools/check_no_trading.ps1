@@ -127,14 +127,24 @@ if ($MODE -eq 'staged') {
   $z = Invoke-GitZ @('-C', $ROOT, 'ls-files', '-s', '-z', '--', 'src', 'tests')
   if ($z.Code -ne 0) { Fail-Op "git ls-files -s -z KO (code $($z.Code))." }
   foreach ($rec in ($z.Out -split "`0")) {
-    if ($rec -eq '') { continue }
+    if ($rec -eq '') { continue }   # unique element vide terminal du flux -z
+    # Format attendu : "<mode> <sha> <stage><TAB><chemin>". Toute deviation est
+    # une anomalie operationnelle -> code 2 (fail-closed). On n'ignore JAMAIS
+    # silencieusement un enregistrement inattendu.
     $tab = $rec.IndexOf("`t")
-    if ($tab -lt 0) { continue }
-    $meta = $rec.Substring(0, $tab); $path = $rec.Substring($tab + 1)
-    $gitMode = ($meta -split '\s+')[0]
+    if ($tab -lt 0) { Fail-Op "enregistrement git sans separateur TAB (malforme) : [$rec]" }
+    $meta = $rec.Substring(0, $tab)
+    $path = $rec.Substring($tab + 1)
+    # Validation STRUCTURELLE complete des metadonnees avant extraction du mode :
+    # mode octal (6 chiffres 0-7), sha hex (40=SHA-1 ou 64=SHA-256), stage 0-3.
+    if ($meta -notmatch '^([0-7]{6}) ([0-9a-fA-F]{40}|[0-9a-fA-F]{64}) ([0-3])$') {
+      Fail-Op "metadonnees git invalides (mode/sha/stage) : [$meta]"
+    }
+    $gitMode = $matches[1]
+    if ($path -eq '') { Fail-Op "chemin git vide dans l'index (malforme)." }
     # rejet TAB/LF/CR AVANT tout filtrage (aucune source ignoree a cause du nom)
     if (Bad-Name $path) { Fail-Op "nom interdit (tab/lf/cr) dans l'index: $path" }
-    if ($path -notmatch '\.(mq5|mqh)$') { continue }
+    if ($path -notmatch '\.(mq5|mqh)$') { continue }   # hors perimetre (apres validation structurelle)
     if ($gitMode -eq '120000') { $violations.Add("  SYMLINK interdit | $path (lien symbolique dans l'index)"); continue }
     try { $blob = & git -C $ROOT show (":" + $path) 2>$null } catch { Fail-Op "git show KO pour '$path'." }
     if ($LASTEXITCODE -ne 0) { Fail-Op "git show KO pour '$path'." }
