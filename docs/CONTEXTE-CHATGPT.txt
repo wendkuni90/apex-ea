@@ -1,38 +1,44 @@
 # CONTEXTE DE REPRISE — PROJECT APEX
 
-**Dernière mise à jour : 03 décembre 2026**
-**Version concernée : APEX v0.2 — révision 3 en cours de correction**
-**Statut : validation finale non accordée — aucune implémentation autorisée.**
+**Dernière mise à jour : 03 décembre 2026, 20h33 UTC**
 
-## 1. Présentation du projet
+**Version actuelle : APEX v0.2 — révision 4 examinée.**
 
-APEX (Adaptive Precision Expert Advisor) est un Expert Advisor de scalping développé en MQL5 natif pour MetaTrader 5.
+**Statut : architecture approuvée conceptuellement, validation finale en attente de la révision 5.**
 
-Objectif : construire progressivement un système de trading dont l'espérance mathématique nette de coûts est positive, démontrée hors échantillon, avec un drawdown maîtrisé.
+**Aucune implémentation autorisée.**
 
-Aucune promesse de rentabilité ou de taux de réussite n'est formulée.
+## 1. Identité et objectif
 
-Principe directeur : un EA doit savoir quand trader, mais surtout quand ne pas trader.
+APEX signifie Adaptive Precision Expert Advisor.
 
-## 2. Répartition des responsabilités
+C'est un projet de développement d'un Expert Advisor de scalping pour MetaTrader 5, en MQL5 natif.
 
-- **ChatGPT :** direction stratégique, conception des stratégies, validation des règles, analyse des résultats et arbitrages.
-- **Claude Code (Opus) :** architecture logicielle, développement MQL5, tests et documentation.
-- **Eliel :** porteur du projet, relais entre ChatGPT et Claude, configuration et exécution des étapes dans MT5.
+Objectif : construire un système dont l'espérance mathématique nette de coûts est positive, démontrée hors échantillon, avec un drawdown maîtrisé.
 
-Protocole obligatoire : proposition → analyse technique → validation stratégique explicite → implémentation → tests → analyse des résultats.
+Aucune promesse de rentabilité ou de taux de réussite.
 
-Aucune modification de plusieurs composantes stratégiques simultanément.
+Principe : un EA qui sait quand trader et surtout quand ne pas trader.
 
-## 3. Configuration du projet
+## 2. Responsabilités
+
+- ChatGPT : direction stratégique, stratégies, validation conceptuelle, analyse des résultats et arbitrages.
+- Claude Code (Opus) : architecture logicielle, code MQL5, tests et documentation.
+- Eliel : porteur du projet, relais entre ChatGPT et Claude, manipulation de MT5 et validation des étapes opérationnelles.
+
+Protocole : proposition → analyse technique → validation stratégique → implémentation → tests → analyse.
+
+Aucune implémentation sans autorisation explicite.
+
+## 3. Configuration
 
 | Paramètre | Valeur |
 |---|---|
-| Marché initial | EUR/USD |
+| Instrument | EUR/USD |
 | Plateforme | MetaTrader 5 |
-| Langage | MQL5 natif |
+| Langage | MQL5 |
 | Broker | Exness Standard Cent |
-| Compte | Réel créé, aucun ordre autorisé |
+| Compte | Réel créé |
 | Levier attendu | 1:100 |
 | Capital cible | 100 USD |
 | Risque par trade | 0,25 % |
@@ -40,51 +46,48 @@ Aucune modification de plusieurs composantes stratégiques simultanément.
 | Positions simultanées | 1 |
 | Stratégie initiale | Trend Pullback Scalping |
 
-Interdictions permanentes : martingale, grid, moyenne à la baisse, suppression du Stop Loss et récupération de pertes.
+Interdictions : martingale, grid, moyenne à la baisse, suppression du SL et récupération de pertes.
 
-Les spécifications du symbole et du compte doivent être récupérées dynamiquement depuis MT5.
+Les spécifications doivent être récupérées dynamiquement dans MT5.
 
-## 4. État du développement
+## 4. État du projet
 
-- Rapport technique v0.1 : produit.
-- Plan technique v0.2 : révision 3 examinée.
-- Révision 4 : corrections demandées à Claude.
-- Aucun code de trading développé.
-- Aucune implémentation autorisée.
+- Rapport technique v0.1 : terminé.
+- Plan v0.2 révision 3 : examiné, corrections demandées.
+- Plan v0.2 révision 4 : reçu et examiné.
+- Plan v0.2 révision 5 : corrections demandées.
+- Code de trading : aucun.
+- Implémentation : non autorisée.
+- Connexion Exness/MT5 : prochaine étape après validation du plan.
 
-La v0.2 est exclusivement en mode analyse seule.
-
-Elle ne doit envoyer aucun ordre, réel, démo ou simulé dans le Strategy Tester.
-
-Le Strategy Tester sert uniquement de moteur de rejeu historique.
-
-Les fonctions de calcul `OrderCalcProfit` et `OrderCalcMargin` restent autorisées.
-
-## 5. Architecture prévue en v0.2
+## 5. Architecture v0.2
 
 Modules prévus :
 
-- APEX.mq5 : orchestration.
-- Types.mqh : structures et énumérations.
-- Configuration.mqh : paramètres et validation.
-- Logger.mqh : logs et CSV.
-- SpecGuard.mqh : résolution et validation des spécifications.
-- SessionFilter.mqh : filtrage horaire.
-- MarketAnalyzer.mqh : classification du marché.
-- SignalEngine.mqh : Trend Pullback.
-- RiskManager.mqh : dimensionnement du risque.
-- ExecutionEngine.mqh : journalisation papier uniquement, sans API de trading.
-- PerformanceTracker.mqh : compteurs et suivi.
+- APEX.mq5
+- Types.mqh
+- Configuration.mqh
+- Logger.mqh
+- SpecGuard.mqh
+- SessionFilter.mqh
+- MarketAnalyzer.mqh
+- SignalEngine.mqh
+- RiskManager.mqh
+- ExecutionEngine.mqh (no-op)
+- PerformanceTracker.mqh
 
-Un garde-fou statique doit interdire les primitives de trading dans le code v0.2, avec script de vérification, hook Git et contrôle manuel avant compilation.
+Garde-fous :
+- Scan statique des primitives de trading.
+- Hook Git pré-commit.
+- Contrôle manuel avant compilation.
+- Revue de code.
+- Vérification empirique des trades Tester : zéro.
 
-Ne jamais présenter ces contrôles comme une garantie absolue contre tout contournement.
+Ces contrôles réduisent le risque mais ne constituent pas une preuve absolue d'impossibilité de contournement.
 
-## 6. Décisions stratégiques validées
+## 6. Décisions stratégiques arrêtées
 
-### Classification du marché
-
-Deux dimensions indépendantes :
+### Classification
 
 Structure :
 - HAUSSIER
@@ -98,98 +101,84 @@ Volatilité :
 - ELEVEE
 - EXTREME
 
-Politique :
-- EXTREME : aucun signal.
-- ELEVEE : signaux autorisés, journalisation.
-- Autres catégories : selon les conditions structurelles et stratégiques.
+ADX :
+- RangeMax = 18.
+- TrendMin = 20.
+- Zone intermédiaire = TRANSITION.
 
-### Risque
+VOL_ELEVEE : autorisée et journalisée.
 
-- Budget calculé sur l'équité et dans la devise réelle du compte.
-- Volume arrondi vers le bas selon le pas du broker.
-- Risque recalculé après arrondi.
-- Si le volume minimal dépasse le budget : refus.
-- Aucun forçage du volume minimal.
-- Marge calculée avec `OrderCalcMargin`.
+VOL_EXTREME : bloque les signaux.
 
-### Coûts
+### Stratégie Trend Pullback
 
-Distinguer obligatoirement :
+Quatre conditions :
+1. Retracement EMA20 sur M5.
+2. Structure confirmée par fractales M5.
+3. Bougie de rejet M1.
+4. Retournement RSI M1.
+
+Toutes les données doivent être disponibles sur bougies clôturées.
+
+Aucun look-ahead bias.
+
+### Gestion du risque
+
+- Budget = 0,25 % de l'équité.
+- Calcul dans la devise réelle du compte.
+- `OrderCalcProfit` pour le risque.
+- `OrderCalcMargin` pour la marge.
+- Arrondi du volume vers le bas.
+- Recalcul du risque après arrondi.
+- Refus si le volume minimal dépasse le budget.
+- Aucun forçage du lot minimal.
+
+### Modèle de coûts
+
+- Commission indisponible par défaut.
 - Spread observé.
-- Commission estimée.
 - Slippage estimé.
-- Risque brut.
-- Risque total estimé.
-
-Toutes les composantes monétaires doivent être exprimées dans la devise réelle du compte.
-
-La commission est `UNAVAILABLE` par défaut tant que sa valeur réelle n'est pas vérifiée.
-
-Le spread ne doit être ni oublié ni comptabilisé deux fois.
-
-Le dépassement du budget par le risque total estimé est uniquement signalé en v0.2. Le refus sur cette base sera étudié en v0.5, après amélioration du modèle de coûts.
-
-### Seuils ADX initiaux
-
-- ADX_RangeMax = 18.
-- ADX_TrendMin = 20.
-- Zone intermédiaire : TRANSITION.
-
-Ces valeurs sont configurables et ne constituent pas des paramètres optimisés.
+- Commission estimée si configurée.
+- Risque brut séparé du risque total estimé.
+- Convention aller-retour pour commission et slippage.
+- Pas de double comptage du spread.
+- Dépassement du budget total estimé : flag uniquement en v0.2.
 
 ### Interface
 
 Dashboard graphique reporté en v0.3.
 
-La v0.2 conserve les logs, CSV, compteurs et états techniques.
+v0.2 : logs, CSV, compteurs et états uniquement.
 
-## 7. Stratégie Trend Pullback
+## 7. Corrections demandées dans la révision 5
 
-Les quatre conditions à formaliser sont :
+1. Retracement EMA20 symétrique, avec limites supérieure et inférieure.
+2. Vérification détaillée du spread et des conventions Bid/Ask pour BUY et SELL.
+3. Scoring entièrement mathématique, normalisé sur 100.
+4. Canal ATR du marché latéral défini précisément.
+5. Périodes et méthodes de tous les indicateurs documentées.
+6. Gestion des historiques insuffisants.
+7. Contrôles supplémentaires dans RiskManager : valeurs invalides, volumes, précision flottante.
+8. Limite journalière de 1 % explicitement non opérationnelle en v0.2.
+9. Vérification de stopsLevel sans déplacement automatique du SL.
+10. Instantané Bid/Ask cohérent pour tous les calculs d'un signal.
 
-A. Retracement vers EMA20.
-B. Cassure de structure confirmée par fractales.
-C. Bougie de rejet.
-D. Retournement RSI.
+## 8. Prochaines étapes
 
-Toutes les règles doivent être déterministes, mathématiquement définies et paramétrables.
-
-Utilisation exclusive de données disponibles au moment de la décision, notamment des bougies clôturées et des fractales confirmées.
-
-Aucun look-ahead bias.
-
-Les valeurs intermédiaires et motifs d'acceptation ou de rejet doivent être journalisés.
-
-## 8. Corrections demandées pour la révision 4
-
-Claude doit intégrer :
-
-1. Renforcement et clarification du dispositif de protection 0 ordre.
-2. Formalisation complète du modèle de coûts, notamment du spread.
-3. Clarification des seuils ADX.
-4. Vérification du dimensionnement après arrondi du volume.
-5. Formalisation mathématique des conditions du SignalEngine.
-6. Report du dashboard graphique en v0.3.
-
-Le document doit être transmis intégralement, notamment les sections §5 à §8, absentes du document examiné dans la conversation précédente.
-
-## 9. Prochain workflow
-
-1. Recevoir la révision 4 complète de Claude.
-2. Effectuer une nouvelle revue stratégique.
-3. Valider explicitement le plan v0.2.
+1. Recevoir PLAN-v0.2.md révision 5 complet.
+2. Effectuer la dernière revue stratégique.
+3. Valider explicitement le plan.
 4. Connecter Exness à MT5.
-5. Récupérer le symbole EUR/USD exact et les spécifications réelles.
-6. Vérifier la devise du compte, l'équité, le levier, les volumes, les ticks, le spread et les conditions de négociation.
-7. Autoriser explicitement l'implémentation v0.2.
+5. Récupérer le nom exact du symbole EUR/USD.
+6. Récupérer les spécifications du compte : devise, équité, levier, taille de contrat, tick value, volumes, spread, stops level et fuseau serveur.
+7. Vérifier les conditions réelles.
+8. Autoriser séparément l'implémentation v0.2.
 
-Aucune implémentation avant la fin de ces étapes.
-
-## 10. Feuille de route
+## 9. Feuille de route
 
 - v0.1 : architecture et spécifications — terminé.
 - v0.2 : analyse seule — en validation.
-- v0.3 : EntryManager et scoring affiné.
+- v0.3 : EntryManager, scoring affiné et dashboard.
 - v0.4 : exécution dans le Strategy Tester uniquement.
 - v0.5 : backtest et modèle de coûts complet.
 - v0.6 : walk-forward, OOS et Monte Carlo.
@@ -197,18 +186,18 @@ Aucune implémentation avant la fin de ces étapes.
 - v0.8 : démonstration en temps réel.
 - v0.9 : audit de robustesse et décision.
 
-Chaque version doit satisfaire ses critères de validation avant de passer à la suivante.
+## 10. Instruction de reprise
 
-## 11. Instructions pour ChatGPT lors de la reprise
+ChatGPT doit conserver son rôle de direction stratégique.
 
-Reprendre le rôle de direction stratégique.
+Ne pas autoriser l'implémentation sur la seule base de la révision 4.
 
-Ne pas supposer que le plan v0.2 est validé.
+Attendre et examiner la révision 5.
 
-Ne pas autoriser Claude à coder sans validation explicite.
+Ne pas confondre validation de l'architecture et autorisation de développement.
 
-Ne pas proposer de modifications stratégiques multiples simultanément.
+La priorité reste la robustesse mathématique, la maîtrise du risque, la reproductibilité et la transparence des résultats.
 
-Privilégier la robustesse, la reproductibilité, la gestion du risque et la transparence des résultats plutôt que la recherche artificielle d'un taux de réussite élevé.
+**Prochaine action : examiner la révision 5 complète d'APEX v0.2.**
 
-**Prochaine action attendue : examiner la révision 4 complète du plan technique APEX v0.2.**
+Mon conseil : ne changeons plus l'architecture générale après cette étape, sauf découverte d'un véritable défaut bloquant. Nous devons maintenant converger vers un plan stable, récupérer les données réelles d'Exness et commencer le développement uniquement lorsque toutes les conditions seront réunies.

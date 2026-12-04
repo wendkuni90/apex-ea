@@ -39,9 +39,20 @@ suivante tant que les critères de validation ne sont pas satisfaits.
 - **Dashboard graphique reporté en v0.3** (v0.2 = fichiers/compteurs/états).
 - `CONFIGURATION.md` : conventions coûts (spread inclus, aller-retour, devise du compte).
 - `CONTEXTE-PROJET.md` mis à jour (révision 4, décisions arrêtées, transmission du plan complet).
+#### Révision 5 (revue stratégique #4)
+- Retracement EMA20 **symétrique** (±δ) + journalisation des retracements trop profonds.
+- **Vérification numérique BUY/SELL** du spread (exemples chiffrés) : inclus une seule fois dans `riskGross`.
+- **Scoring /100 entièrement formalisé** (6 composantes, poids `Σ=100` contrôlés, formules, normalisation, donnée indisponible).
+- **Canal ATR du LATERAL** formalisé + **priorité des règles** de classification.
+- Valeurs par défaut documentées + **historique insuffisant ⇒ 0 signal**.
+- **Robustesse RiskManager** (calculs finis/valides, MIN/MAX/STEP, flottants, `REFUS_CALC_INVALIDE`) ;
+  limite journalière 1 % notée **non opérationnelle en v0.2**.
+- **`stopsLevel` BUY/SELL** ⇒ `REFUS_INVALID_STOPS_DISTANCE` (pas de déplacement) ; snapshot Bid/Ask unique ;
+  `freezeLevel` distinct, journalisé.
+- `CONFIGURATION.md` : poids & références de scoring, canal du range, `InpWarmupMargin`.
 ### Notes
-- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 4**,
-  en attente d'une nouvelle revue stratégique avant validation.
+- Toujours aucune ligne de code. v0.2 reste en **analyse seule, 0 ordre**. Plan en **révision 5**,
+  en attente de la dernière revue stratégique avant validation.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

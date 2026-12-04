@@ -45,8 +45,10 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
 | `InpADX_TrendMin` | double | 20.0 | ADX ≥ ⇒ candidat tendance |
-| `InpADX_RangeMax` | double | 18.0 | ADX ≤ ⇒ candidat range ; entre les deux ⇒ TRANSITION |
+| `InpADX_RangeMax` | double | 18.0 | ADX ≤ ⇒ candidat range ; zone ]18,20[ ⇒ TRANSITION |
 | `InpStruct_LookbackBars` | int | 20 | fenêtre d'analyse des sommets/creux et du canal ATR |
+| `InpRangeChannelATR` | double | 1.5 | demi-largeur du canal LATERAL = k × ATR(M5) autour de l'EMA20 |
+| `InpRangeContainment` | double | 0.80 | fraction min de clôtures dans le canal pour classer LATERAL |
 
 ## MarketAnalyzer — volatilité (enum : FAIBLE / NORMALE / ELEVEE / EXTREME)
 `atrRatio = ATR14(M1) / MM(ATR14, période)`. Dimension **séparée** de la structure.
@@ -79,7 +81,29 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpRejWickMinRatio` | double | 0.50 | mèche min / range — (C) |
 | `InpRSI_PullbackMax` | double | 45.0 | RSI replié sous ce niveau (haussier) — (D) |
 | `InpRSI_PullbackMin` | double | 55.0 | RSI replié au-dessus de ce niveau (baissier) — (D) |
-| `InpW_*` | double | configurable | pondérations du score (alignement, structure, momentum, retracement, rrBrut, exécution) — journalisées |
+
+## Scoring du signal (sur 100 ; §7.6 du plan)
+`score = Σ InpW_i × sousscore_i`, avec `Σ InpW_i = 100` (contrôlé au démarrage). Poids = **hypothèses, non optimisées**.
+| Poids | Type | Défaut | Référence de normalisation (défaut) |
+|---|---|---|---|
+| `InpW_Align` | double | 25 | `InpAlignRefATR` = 1.0 |
+| `InpW_Struct` | double | 20 | `InpADX_RefHigh` = 35 ; `InpSwingRefATR` = 3.0 |
+| `InpW_Momentum` | double | 15 | `InpRSI_SlopeRef` = 10 |
+| `InpW_Pullback` | double | 15 | (utilise `InpPullbackTolATR`) |
+| `InpW_RR` | double | 15 | `InpRR_RefHigh` = 3.0 |
+| `InpW_Exec` | double | 10 | (utilise `InpMaxSpreadPips`) |
+
+> Chaque sous-score ∈ [0,1] (clampé) ; composante ∈ [0, poids] ; total ∈ [0,100]. Donnée
+> indisponible ⇒ **aucun signal** (jamais de valeur arbitraire). `InpAlignRefATR`, `InpADX_RefHigh`
+> (> `InpADX_TrendMin`), `InpSwingRefATR`, `InpRSI_SlopeRef`, `InpRR_RefHigh` (> `InpMinRR`) > 0, vérifiés au démarrage.
+
+## Données / warm-up (§5.4 du plan)
+| Paramètre | Type | Défaut | Note |
+|---|---|---|---|
+| `InpWarmupMargin` | int | 10 | barres de marge ajoutées au minimum requis par TF |
+
+> `barsRequis(TF) = max(EMA_Slow, ADX, RSI, ATR_MA, Lookback) + FractalDepth + InpWarmupMargin`.
+> Historique insuffisant (M15/M5/M1) ou buffer invalide ⇒ **aucun signal** (`DATA_INSUFFISANTE` / `DATA_INVALIDE`).
 
 ## Modèle de coûts (journalisation seule en v0.2)
 | Paramètre | Type | Défaut | Note |

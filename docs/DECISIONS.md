@@ -89,9 +89,24 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
 - `docs/CONTEXTE-PROJET.md` mis à jour (révision 4, décisions, transmission du plan complet).
 - Plan `docs/PLAN-v0.2.md` **révision 4** — en attente d'une **nouvelle revue** avant validation.
 
+## 2026-12-03 — revue stratégique #4 (plan v0.2 révision 5)
+7 précisions mathématiques/techniques intégrées :
+- **Retracement EMA20 symétrique** (`EMA20−δ ≤ extrême ≤ EMA20+δ`) + journalisation des retracements trop profonds. · ✅
+- **Vérification BUY/SELL du spread** avec exemples numériques : spread inclus **une seule fois** dans
+  `riskGross` (entrée Ask pour BUY / Bid pour SELL, SL = niveau de déclenchement) ; ni double comptage ni sous-estimation. · ✅
+- **Scoring /100 entièrement formalisé** : 6 composantes, poids configurables (`Σ=100` contrôlé),
+  formules, normalisation [0,1]→[0,100], comportement si donnée indisponible (abstention). · ✅
+- **Canal ATR du LATERAL formalisé** (EMA20 ± k·ATR, containment ≥ seuil) + **priorité des règles**. · ✅
+- **Valeurs par défaut** documentées + **historique insuffisant ⇒ 0 signal** (`DATA_INSUFFISANTE`/`DATA_INVALIDE`). · ✅
+- **Robustesse RiskManager** : `lossMin` fini & > 0, retours `OrderCalc*` valides, MIN/MAX/STEP, flottants,
+  rejet de tout résultat invalide (`REFUS_CALC_INVALIDE`) ; limite journalière **non opérationnelle en v0.2**. · ✅
+- **`stopsLevel` BUY/SELL** ⇒ refus (`REFUS_INVALID_STOPS_DISTANCE`, pas de déplacement) ; snapshot Bid/Ask
+  unique par signal ; `freezeLevel` documenté comme distinct. · ✅
+- Plan `docs/PLAN-v0.2.md` **révision 5** — en attente d'une dernière revue avant validation.
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- Nouvelle revue stratégique (ChatGPT) de la révision 4, puis validation du plan.
-- Valeurs par défaut des seuils (ADX/ATR/rejet/RSI/fractales) à confirmer.
+- Dernière revue stratégique (ChatGPT) de la révision 5, puis validation du plan.
+- Valeurs par défaut des seuils & références de scoring à confirmer.
 - Commission réelle Exness Standard Cent (ou confirmer indisponible).
-- Nom **exact** du symbole + specs réelles + **fuseau serveur** (offset GMT) — à relever dans MT5.
+- Nom **exact** du symbole + specs réelles (dont `stopsLevel`/`freezeLevel`) + **fuseau serveur** — via MT5.
 - Profondeur des **ticks réels** et disponibilité d'un **compte démo** Standard Cent.

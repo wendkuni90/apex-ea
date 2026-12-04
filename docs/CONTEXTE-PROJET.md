@@ -65,9 +65,9 @@ compte Standard classique).
 
 - **Aucune ligne de code de trading n'est encore écrite.** On est en phase d'architecture.
 - **Livrables produits :** un **rapport technique v0.1** (architecture, stratégies, risques,
-  protocole de validation) et un **plan technique v0.2** actuellement en **révision 4**
-  (contient les formules détaillées §6 classification, §7 signaux, §8 risque — **à transmettre
-  en entier**, pas en résumé).
+  protocole de validation) et un **plan technique v0.2** actuellement en **révision 5**
+  (formules détaillées : §6 classification + canal ATR, §7 signaux + scoring /100, §8 risque +
+  vérification numérique BUY/SELL du spread — **à transmettre en entier**, pas en résumé).
 - **v0.2 sera strictement en « mode analyse seule » : 0 ordre** (ni réel, ni démo, ni même
   simulé dans le Strategy Tester). Le Tester sert seulement de moteur de rejeu historique.
 - **Contrôle « 0 ordre » = défense en profondeur, pas une impossibilité absolue.** La garantie
