@@ -9,8 +9,9 @@
 //|  dans les lots suivants, apres validation explicite.              |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
-#property version     "0.20"
 #property description "APEX v0.2 - Lot 0 : squelette inerte. Analyse seule, 0 ordre."
+// Version du projet : voir APEX_VERSION dans Types.mqh.
+// (#property version omis : MQL5 Market exige un majeur >= 1 ; sans objet ici.)
 
 #include "../../Include/APEX/Types.mqh"
 #include "../../Include/APEX/Logger.mqh"
