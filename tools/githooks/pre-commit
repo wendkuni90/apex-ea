@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# =============================================================================
+# APEX - hook git pre-commit : refuse le commit si le scan "0 ordre" echoue.
+# -----------------------------------------------------------------------------
+# Activation (une seule fois, par depot) :
+#     git config core.hooksPath tools/githooks
+# Tant que cette commande n'a pas ete lancee, le hook NE S'EXECUTE PAS
+# (limite documentee : PLAN-v0.2 §12).
+# =============================================================================
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+if [ -z "$ROOT" ]; then
+  ROOT="$(pwd)"
+fi
+
+SCAN="$ROOT/tools/check_no_trading.sh"
+if [ ! -f "$SCAN" ]; then
+  echo "[pre-commit] Scan introuvable : $SCAN" >&2
+  echo "[pre-commit] COMMIT REFUSE (garde-fou manquant)." >&2
+  exit 1
+fi
+
+sh "$SCAN"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo "[pre-commit] COMMIT REFUSE : primitive d'execution detectee dans src/ (analyse seule, 0 ordre)." >&2
+  exit 1
+fi
+
+exit 0

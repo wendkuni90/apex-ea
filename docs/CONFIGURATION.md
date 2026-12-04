@@ -116,7 +116,13 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 |---|---|---|---|
 | `InpWarmupMargin` | int | 10 | barres de marge ajoutées au minimum requis par TF |
 
-> `barsRequis(TF) = max(EMA_Slow, ADX, RSI, ATR_MA, Lookback) + FractalDepth + InpWarmupMargin`.
+> **`barsRequis` est calculé par unité de temps** (PLAN §5.4), avec la **chaîne volatilité `ATR→MM` sommée**
+> (et **non** le simple `max` des périodes, qui la sous-estimerait). Avec `marge = InpWarmupMargin` :
+> `reqEMA(p)=p+marge` · `reqADX(p)=2p+marge` · `reqRSI(p)=p+marge+2` · `reqATR(p)=p+marge` ·
+> `reqATRMA=InpATR_Period+InpVol_ATR_MA_Period+marge` · `reqFract=InpStruct_LookbackBars+InpStruct_FractalDepth+1`.
+> - `barsRequis(M15) = max( reqEMA(InpEMA_Slow), reqADX(InpADX_Period), reqATR(InpATR_Period) )`  *(ATR M15 = réf. `a_M15`)*
+> - `barsRequis(M5)  = max( reqEMA(InpEMA_Slow), reqATR(InpATR_Period), reqFract )`
+> - `barsRequis(M1)  = max( reqRSI(InpRSI_Period), reqATR(InpATR_Period), reqATRMA )`
 > Historique insuffisant (M15/M5/M1) ou buffer invalide ⇒ **aucun signal** (`DATA_INSUFFISANTE` / `DATA_INVALIDE`).
 
 ## Modèle de coûts (journalisation seule en v0.2)
