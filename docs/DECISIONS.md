@@ -200,6 +200,23 @@ Script MQL5 de lecture seule (`SymbolInfoInteger`/`SymbolInfoDouble`, aucune pri
 - Commits : `4e9bcf7` (Lot 0) + `443b38c` (correctif 0/0). **Lot suivant (Lot 1 = Configuration + Validate)
   uniquement sur autorisation explicite.** · ✅
 
+## 2026-12-04 — durcissement du dispositif « 0 ordre » (revue de sécurité, micro-lot)
+Revue technique ChatGPT du garde-fou → lacune **T7** identifiée (le hook analysait le working-tree et non
+l'index). Durcissement autorisé, **strictement limité au dispositif** (aucun fichier fonctionnel, aucun module) :
+- **Scan de l'index git** (`--staged` : `git ls-files` + `git show :path`) = contenu réellement committé ;
+  le hook l'utilise. Mode `--worktree` conservé par défaut (manuel/CI). · ✅
+- **Couverture** : toutes les sources MQL5 de l'index sous `src/` (et `tests/` dès son introduction). · ✅
+- **Casse harmonisée** (insensible) entre Shell et PowerShell. · ✅
+- **`#include` renforcé** : `<…>`, absolus (`/…`, `X:\…`), antislash/slash hors projet **interdits** ;
+  autorisés = nom simple ou chemin se terminant par `Include/APEX/<fichier>` (antislash normalisé). · ✅
+- **Échec sécurisé** : `src/` absent ⇒ 2 ; aucune source ⇒ 1 ; hors dépôt `--staged` ⇒ 2 ; toute erreur de
+  lecture/énumération ⇒ code ≠ 0 (jamais un succès). · ✅
+- **Liste blanche inchangée** : `OrderCalcProfit`, `OrderCalcMargin`. · ✅
+- Tests T1–T7 + antislash + absolus + staged-supprimé (capturé) + modifié-staged + non-staged + vide/absent +
+  parité Shell/PS ; compilation **0/0**, **aucun fichier fonctionnel modifié**. · ✅
+- **Limites résiduelles documentées** : scan textuel (pas d'AST) ⇒ obfuscation/dispatch dynamique non couverts ;
+  `--no-verify` contourne le hook (limite git) ; `.ex5` binaire non scanné. Garantie primaire = revue de code. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).

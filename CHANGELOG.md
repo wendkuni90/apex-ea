@@ -118,10 +118,26 @@ Analyse seule, **0 ordre** — premières lignes de code MQL5 du projet.
 - Décisions complémentaires (non câblées au Lot 0) : session **00–24**, `start==end` = fenêtre complète, commission **`-1`**.
 - Commits : `4e9bcf7` (Lot 0) + `443b38c` (correctif 0/0).
 
+#### APEX v0.2 — Durcissement du dispositif « 0 ordre » (revue de sécurité) — 2026-12-04
+Micro-lot **exclusivement dédié au garde-fou** (aucun fichier fonctionnel modifié ; aucun module démarré ;
+liste blanche strictement `OrderCalcProfit`/`OrderCalcMargin`). Suite à la lacune **T7** (le hook analysait
+le working-tree, pas l'index) :
+- **Scan de l'index git** : le scanner lit le **contenu réel de l'index** (`--staged` ; `git ls-files` +
+  `git show :path`) = ce qui sera committé. Le hook appelle `--staged`. Mode `--worktree` conservé par défaut.
+- **Couverture** : **toutes** les sources MQL5 de l'index sous `src/` (et `tests/` dès son introduction).
+- **Casse harmonisée** : détection **insensible à la casse** en Shell **et** PowerShell (ex. `ordersend` capturé).
+- **`#include` renforcé** : interdits = `<…>`, chemins absolus (`/…`, `X:\…`), antislash/slash hors projet ;
+  autorisés = nom simple `*.mqh/.mq5` ou chemin se terminant par `Include/APEX/<fichier>` (antislash normalisé).
+- **Échec sécurisé** : `src/` absent ⇒ code 2 ; aucune source MQL5 ⇒ code 1 ; hors dépôt en `--staged` ⇒ code 2 ;
+  toute erreur de lecture/énumération ⇒ code ≠ 0 (**jamais** un succès).
+- **Tests** : T1–T7 rejoués + antislash + chemins absolus + staged-puis-supprimé (désormais **capturé**) +
+  fichier modifié-staged + non-staged + `src/` vide/absent + parité Shell/PowerShell. Compilation **0/0** (inchangée).
+- Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
-  d'implémentation accordée** ; **Lot 0 livré** (garde-fous + squelette inerte ; compilation 0/0 ; Tester 0 trade).
-  Suite : **Lot 1 = Configuration + Validate** (sur autorisation explicite). Suivi DST/spread non bloquant.
+  d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
+  Suite : **Lot 1 = Configuration + Validate**, interdit tant que la revue de sécurité n'est pas close.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté
