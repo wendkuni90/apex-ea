@@ -123,7 +123,7 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
 | `InpSlippageEstPips` | double | 0.5 | **hypothèse** de slippage **par côté** (étiquetée « estimé », jamais « mesuré ») ; aller-retour = ×2 |
-| `InpCommissionPerLotPerSide` | double | -1 | **< 0 = indisponible** (jamais supposée nulle) ; ≥ 0 = valeur **configurée manuellement**, par côté par lot, **en devise du compte** ; aller-retour = ×2 |
+| `InpCommissionPerLotPerSide` | double | -1 | **< 0 = indisponible** (jamais supposée nulle) ; ≥ 0 = valeur **configurée manuellement**, par côté par lot, **en devise du compte** ; aller-retour = ×2. *Exness Standard Cent documenté **sans commission** (Centre d'aide Exness, 2026-12-04) ; `-1` conservé tant que non confirmé sur le compte — peut être mis à `0`.* |
 
 > **Conventions coûts :** le spread est **déjà inclus** dans `riskGross` (prix côté exécution :
 > entrée = Ask pour un achat / Bid pour une vente, SL côté opposé) et **n'est pas rajouté** dans
@@ -140,8 +140,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 | `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits). EURUSDc observé ~**0,6 pip** (flottant, 2026-12-04) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
 | `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit |
-| `InpServerGmtOffsetHours` | int | 0 (**à confirmer**) | information de **correspondance/vérification** serveur↔GMT ; **jamais appliquée comme conversion** des heures configurées, et non utilisée pour filtrer tant que non vérifiée |
-| `InpServerGmtOffsetVerified` | bool | false | tant que `false`, la session n'est **jamais** présentée comme « correctement filtrée » (ni « Londres/NY ») |
+| `InpServerGmtOffsetHours` | int | 0 (**observé +00:00 le 2026-12-04, provisoire**) | information de **correspondance/vérification** serveur↔GMT/UTC ; **jamais appliquée comme conversion** des heures configurées, et non utilisée pour filtrer tant que non vérifiée |
+| `InpServerGmtOffsetVerified` | bool | false | reste `false` jusqu'à un **2e relevé serveur/UTC à la seconde près** (+ contrôle DST) ; tant que `false`, la session n'est **jamais** présentée comme « correctement filtrée » |
 | `InpRequireVerifiedSession` | bool | false | si `true` et offset non vérifié ⇒ **abstention totale** `ABST_SESSION_UNVERIFIED` ; v0.2 : `false` (fenêtre serveur brute, statut journalisé) |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |
 

@@ -84,6 +84,16 @@ Consultation seule (aucun EA, 0 ordre). Nouveau document [`docs/SPECS-EXNESS.md`
 - Spread flottant (~0,6 pip observé) ; swaps long −5.8 / short 0 / triple mercredi ; sessions en heure serveur.
 - À lire au runtime : tick value/size, freeze level. À confirmer : commission, offset GMT serveur, approvisionnement.
 - `CONFIGURATION.md` : `InpSymbol` par défaut `EURUSDc` + bloc « valeurs confirmées » + renvoi vers `SPECS-EXNESS.md`.
+#### Compléments de collecte + confidentialité — 2026-12-04
+- **Offset serveur ↔ UTC = +00:00 provisoire** (relevé serveur 07:01 / UTC 07:01:12 ; minute seulement) ⇒
+  `offsetVerified=false`, `sessionBasis=SERVER_RAW` ; 2e relevé à la seconde près + DST requis.
+- **Commission documentée à 0** (Exness Standard Cent sans commission ; source Centre d'aide Exness, 2026-12-04) ;
+  **non figée** : `InpCommissionPerLotPerSide` reste `-1` (UNAVAILABLE). Coût total ≠ 0 (spread+swap).
+- **Pas de démo Standard Cent** : compte réel laissé à **zéro**, dimensionnement sur équité réelle, tests du
+  RiskManager à **équités fictives** identifiées (jamais d'équité inventée ni de volume min forcé).
+- **Confidentialité** : numéro de compte complet **retiré** des fichiers du dépôt (subsiste dans le message
+  du commit `d58be0d`, historique local jamais poussé).
+- `CONFIGURATION.md` : offset observé (provisoire), note commission ; `SPECS-EXNESS.md` enrichi (offset, démo, précautions).
 ### Notes
 - Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** (acceptée) ;
   phase **collecte des specs** en cours → restent offset GMT, commission, approvisionnement, puis autorisation explicite.

@@ -143,7 +143,7 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
   puis **autorisation explicite** avant toute implémentation. Contrainte absolue maintenue : **analyse seule, 0 ordre** (y compris Strategy Tester).
 
 ## 2026-12-04 — collecte des specs réelles Exness via MT5 (consultation seule, 0 ordre)
-Compte Standard Cent connecté (login 161832341, serveur Exness-MT5Real21). Relevé consigné dans
+Compte Standard Cent connecté (serveur Exness-MT5Real21 ; **login non stocké dans le dépôt**, confidentiel). Relevé consigné dans
 [`SPECS-EXNESS.md`](SPECS-EXNESS.md) :
 - **Symbole réel = `EURUSDc`** (suffixe `c`) ; `InpSymbol` par défaut → `EURUSDc` (résolu dynamiquement). · ✅
 - **Digits 5**, **contrat 1000 EUR**, **volumes 0.01 / 200 / 0.01**, **stopsLevel 0**, trade **Accès complet**. · ✅
@@ -152,17 +152,30 @@ Compte Standard Cent connecté (login 161832341, serveur Exness-MT5Real21). Rele
 - Sessions en **heure serveur** (Dim 22:05→, Lun–Jeu 24h, Ven →21:59) ; **offset GMT non présumé** (à vérifier). · ✅
 - **À lire au runtime :** tick value, tick size, freeze level (absents de la fenêtre Spécification). · ⏳
 - **Commission** non indiquée → maintenue `UNAVAILABLE` jusqu'à confirmation. · ⏳
-- **Compte non approvisionné** (équité 0 USC) : OK en analyse seule, mais le dimensionnement papier
-  nécessiterait un solde (petit dépôt réel **ou** démo Cent doté). · ⏳ (décision à prendre)
+- **Compte non approvisionné** (équité 0 USC) : OK en analyse seule. · ⏳
+
+## 2026-12-04 — compléments de collecte (revue #5 bis) + confidentialité
+- **Offset serveur ↔ UTC** : relevé simultané serveur MT5 **07:01** / Windows UTC **07:01:12** ⇒ **+00:00**
+  **provisoire** (minute seulement) ⇒ `InpServerGmtOffsetHours=0`, **`offsetVerified=false`**, `sessionBasis=SERVER_RAW`.
+  2e relevé **à la seconde près** + contrôle **DST** requis avant de valider. · ⏳
+- **Commission = 0 documentée** pour Standard Cent (Exness réserve la commission aux comptes Zero/Raw Spread ;
+  source : Centre d'aide Exness, 2026-12-04). **Non mesurée** ; coût total ≠ 0 (spread+swap). Config :
+  `InpCommissionPerLotPerSide` **reste `-1` (UNAVAILABLE)** — pas de `0` codé en dur avant confirmation du compte. · ✅ (documenté)
+- **Pas de démo Standard Cent** chez Exness (source : Centre d'aide Exness). **Décision : compte réel laissé à
+  zéro, aucun dépôt.** Dimensionnement **basé sur l'équité réelle** (budget 0 ⇒ refus = comportement attendu) ;
+  calculs du RiskManager **testés avec des équités fictives explicitement identifiées** (tests unitaires),
+  **jamais** d'équité de référence injectée dans l'EA, **jamais** de volume min forcé. Un démo **Standard**
+  (non-Cent) peut servir à observer le marché, sans reproduire les specs Cent. · ✅
+- **Confidentialité :** le **numéro de compte complet n'est pas stocké** dans le dépôt (retiré de
+  `SPECS-EXNESS.md`/`DECISIONS.md`). Il subsiste dans le message du commit `d58be0d` (historique **local**,
+  jamais poussé — aucun remote) ; réécriture possible sur demande. · ✅
 
 ## Décisions en attente (voir §15 du plan v0.2)
-- **Offset GMT du serveur Exness** (+ DST) — relever horloge serveur vs UTC.
-- **Commission réelle** Exness Standard Cent — confirmer (0 ou non).
+- **Offset serveur** : 2e relevé à la seconde près + DST → passer `offsetVerified=true`.
 - **Tick value / tick size / freeze level** — lecture runtime à la première exécution.
-- **Approvisionnement** (réel) ou **démo Cent doté** pour exercer le dimensionnement papier.
+- RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
+- Valeurs par défaut des seuils & références de scoring — à confirmer.
 - Puis **autorisation explicite** de développer.
-- RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique.
-- Valeurs par défaut des seuils & références de scoring à confirmer.
-- Commission réelle Exness Standard Cent (ou confirmer indisponible).
-- Nom **exact** du symbole + specs réelles (dont `stopsLevel`/`freezeLevel`) + **fuseau serveur** — via MT5.
-- Profondeur des **ticks réels** et disponibilité d'un **compte démo** Standard Cent.
+
+*Résolus le 2026-12-04 :* nom du symbole (**EURUSDc**), specs principales, levier, devise, stops level,
+commission (documentée 0), démo Cent (**n'existe pas** → compte réel à zéro + tests à équités fictives).
