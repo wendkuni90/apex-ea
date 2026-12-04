@@ -102,9 +102,26 @@ Script MQL5 de **consultation seule** (lecture `SymbolInfo*`, aucun ordre). Vale
   `offsetVerified=true` (DST à re-vérifier).
 - Spread observé **~0,6 pip** (3 relevés ~08:00 serveur) ; relevés LDN/NY + fin de journée à compléter.
 - `CONFIGURATION.md` / `SPECS-EXNESS.md` : valeurs runtime confirmées, offset vérifié, spread observé.
+#### APEX v0.2 — Lot 0 : garde-fous « 0 ordre » + squelette inerte — 2026-12-04
+**Autorisation d'implémentation v0.2 accordée par ChatGPT** (réf. PLAN §6.1) ; **Lot 0 validé puis livré**.
+Analyse seule, **0 ordre** — premières lignes de code MQL5 du projet.
+- `tools/check_no_trading.{sh,ps1}` (créés) : scan statique « 0 ordre » (PLAN §12) ; blacklist des primitives
+  d'exécution + **liste blanche** de calcul pur (`OrderCalcProfit`, `OrderCalcMargin`).
+- `tools/githooks/pre-commit` (créé) : refuse le commit si le scan échoue (activé via `core.hooksPath` ; testé end-to-end).
+- `src/Include/APEX/Types.mqh` (créé) : `ENUM_APEX_MODE`, `ENUM_APEX_STATE`, `APEX_VERSION`.
+- `src/Include/APEX/Logger.mqh` (créé) : `CApexLogger` (console + fichier optionnel), utilitaire pur.
+- `src/Experts/APEX/APEX.mq5` (créé) : squelette **inerte** (`OnTick()` vide ; aucune primitive d'exécution).
+- `docs/CONFIGURATION.md` (modifié) : `barsRequis` corrigé → formules **par TF** (PLAN §5.4, chaîne ATR→MM sommée).
+- **Contrôles 6/6** : scan propre + violation détectée + hook bloquant (testé) ; compilation MetaEditor **0/0**
+  (après retrait de `#property version "0.20"` → *warning 68* MQL5 Market ; versioning via `APEX_VERSION`) ;
+  Strategy Tester EURUSDc M1 (26→30 nov. 2026, 16 919 ticks) **0 transaction** (solde 10 000→10 000 USD).
+- Décisions complémentaires (non câblées au Lot 0) : session **00–24**, `start==end` = fenêtre complète, commission **`-1`**.
+- Commits : `4e9bcf7` (Lot 0) + `443b38c` (correctif 0/0).
+
 ### Notes
-- Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** (acceptée) ;
-  **collecte des specs terminée** → il ne reste que l'**autorisation explicite** de développer (+ suivi DST/spread, non bloquant).
+- v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
+  d'implémentation accordée** ; **Lot 0 livré** (garde-fous + squelette inerte ; compilation 0/0 ; Tester 0 trade).
+  Suite : **Lot 1 = Configuration + Validate** (sur autorisation explicite). Suivi DST/spread non bloquant.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

@@ -181,12 +181,31 @@ Script MQL5 de lecture seule (`SymbolInfoInteger`/`SymbolInfoDouble`, aucune pri
   relevés LDN/NY + fin de journée à compléter (observationnel). · ⏳
 - **Les trois inconnues runtime sont levées.** La collecte des specs est **terminée** (hors spread continu + DST).
 
+## 2026-12-04 — autorisation d'implémentation v0.2 + **Lot 0 livré** (analyse seule, 0 ordre)
+**ChatGPT a accordé l'autorisation d'implémenter la v0.2** (réf. `PLAN-v0.2.md` §6.1), périmètre strict
+**analyse seule**. Audit de cohérence + architecture d'implémentation présentés, puis **Lot 0 validé et livré** :
+- **Garde-fous « 0 ordre »** : `tools/check_no_trading.{sh,ps1}` (scan statique, blacklist PLAN §12 +
+  **liste blanche** `OrderCalcProfit`/`OrderCalcMargin`) + `tools/githooks/pre-commit` (activé via
+  `core.hooksPath`, **testé end-to-end** : commit violant **refusé**, `HEAD` inchangé). · ✅
+- **Code inerte** : `Types.mqh` (enums état/mode + `APEX_VERSION`), `Logger.mqh` (`CApexLogger`, utilitaire pur),
+  `APEX.mq5` (squelette, `OnTick()` **vide**, aucune primitive d'exécution). · ✅
+- **Correction documentaire** `barsRequis` dans `CONFIGURATION.md` → formules par TF (PLAN §5.4). · ✅
+- **Vérifications 6/6** : scan propre ; violation détectée ; hook bloquant ; **compilation MetaEditor 0/0**
+  (`metaeditor64 /compile`, EURUSDc/Exness-MT5Real21 ; `#property version` retiré → *warning 68* levé) ;
+  **Strategy Tester 0 transaction** (EURUSDc M1, 26→30 nov. 2026 ; solde 10 000→10 000 USD ; journal = 3 lignes `APEX|INFO`). · ✅
+- **Décisions complémentaires** (ChatGPT) : session par défaut **00h–24h** ; `start == end` ⇒ fenêtre complète ;
+  commission **`-1` (UNAVAILABLE)** — **non câblées au Lot 0**, réservées aux lots SessionFilter/coûts. · ✅
+- **Convention technique** : includes relatifs `"../../Include/APEX/…"` + mapping du dépôt dans MT5 par
+  **jonctions** (`Experts/APEX`, `Include/APEX`) ; le dépôt reste la source unique. · ✅
+- Commits : `4e9bcf7` (Lot 0) + `443b38c` (correctif 0/0). **Lot suivant (Lot 1 = Configuration + Validate)
+  uniquement sur autorisation explicite.** · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Il ne reste que l'autorisation explicite de développer** (toutes les specs nécessaires sont réunies).
+- **→ Autorisation de développer accordée ; Lot 0 livré.** Prochaine porte : **autorisation du Lot 1** (Configuration + Validate).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
