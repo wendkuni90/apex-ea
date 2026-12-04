@@ -77,9 +77,16 @@ formules, ni périmètre modifiés) :
 - **Heures de session** interprétées **directement en heure serveur**, sans conversion ; l'offset GMT est
   une information de correspondance/vérification, jamais appliquée implicitement (§5.5).
 - `CONFIGURATION.md` : note de conversion des heures de session / rôle de l'offset.
+#### Collecte des specs réelles Exness via MT5 — 2026-12-04
+Consultation seule (aucun EA, 0 ordre). Nouveau document [`docs/SPECS-EXNESS.md`](docs/SPECS-EXNESS.md) :
+- Symbole réel **EURUSDc** ; digits 5 ; contrat 1000 EUR ; volumes 0.01 / 200 / 0.01 ; `stopsLevel` 0 ;
+  trade « Accès complet » ; levier 1:100 ; devise compte **USC** ; mode marge Hedge.
+- Spread flottant (~0,6 pip observé) ; swaps long −5.8 / short 0 / triple mercredi ; sessions en heure serveur.
+- À lire au runtime : tick value/size, freeze level. À confirmer : commission, offset GMT serveur, approvisionnement.
+- `CONFIGURATION.md` : `InpSymbol` par défaut `EURUSDc` + bloc « valeurs confirmées » + renvoi vers `SPECS-EXNESS.md`.
 ### Notes
-- Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** ;
-  **révision 6 acceptée** → prochaine étape = collecte des specs réelles Exness via MT5, puis autorisation explicite.
+- Toujours aucune ligne de code. v0.2 en **analyse seule, 0 ordre**. Plan en **révision 6.1** (acceptée) ;
+  phase **collecte des specs** en cours → restent offset GMT, commission, approvisionnement, puis autorisation explicite.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

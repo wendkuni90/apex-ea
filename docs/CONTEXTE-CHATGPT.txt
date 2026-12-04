@@ -386,3 +386,24 @@ Aucune implémentation ne doit commencer avant cette collecte et mon autorisatio
 
 Merci de ne pas proposer une nouvelle révision complète du plan.
 Mon arbitrage : R6 est la dernière grande revue de conception. Après les trois corrections et la collecte des spécifications MT5, on passe au code. On ne va pas faire R7, R8, R9 pour perfectionner un document alors que le véritable travail technique n'a même pas commencé.
+
+Projet : APEX v0.2
+- Marché : EUR/USD uniquement.
+- Plateforme : MetaTrader 5, MQL5 natif.
+- Broker : Exness Standard Cent.
+- Levier attendu : 1:100, à vérifier.
+- Capital cible : 100 USD.
+- Risque par trade : 0,25 % configurable.
+- Perte journalière maximale visée : 1 %, non opérationnelle en v0.2.
+- Stratégie : Trend Pullback Scalping.
+- Architecture : révision 6.1 acceptée.
+- Développement : pas encore commencé.
+Répartition des rôles
+- ChatGPT : direction stratégique, arbitrages et validation.
+- Claude Code (Opus) : architecture, développement MQL5, tests et documentation.
+- Eliel : porteur du projet, configuration MT5 et exécution des vérifications.
+Protocole obligatoire
+
+Collecte des specs → analyse et validation → autorisation explicite d'Eliel → implémentation → compilation et tests.
+
+Contrainte absolue : analyse seule, zéro ordre, même dans le Strategy Tester.

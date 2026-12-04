@@ -142,8 +142,25 @@ Structure validée par ChatGPT ; 7 corrections intégrées dans `PLAN-v0.2.md` :
 - Plan `docs/PLAN-v0.2.md` **révision 6.1**. **Prochaine étape = collecte des specs réelles Exness via MT5**,
   puis **autorisation explicite** avant toute implémentation. Contrainte absolue maintenue : **analyse seule, 0 ordre** (y compris Strategy Tester).
 
+## 2026-12-04 — collecte des specs réelles Exness via MT5 (consultation seule, 0 ordre)
+Compte Standard Cent connecté (login 161832341, serveur Exness-MT5Real21). Relevé consigné dans
+[`SPECS-EXNESS.md`](SPECS-EXNESS.md) :
+- **Symbole réel = `EURUSDc`** (suffixe `c`) ; `InpSymbol` par défaut → `EURUSDc` (résolu dynamiquement). · ✅
+- **Digits 5**, **contrat 1000 EUR**, **volumes 0.01 / 200 / 0.01**, **stopsLevel 0**, trade **Accès complet**. · ✅
+- **Levier 1:100** confirmé ; **devise compte USC** ; mode marge **Hedge**. · ✅
+- Spread **flottant** (~0,6 pip observé) ; swap long −5.8 / short 0 / triple mercredi. · ✅
+- Sessions en **heure serveur** (Dim 22:05→, Lun–Jeu 24h, Ven →21:59) ; **offset GMT non présumé** (à vérifier). · ✅
+- **À lire au runtime :** tick value, tick size, freeze level (absents de la fenêtre Spécification). · ⏳
+- **Commission** non indiquée → maintenue `UNAVAILABLE` jusqu'à confirmation. · ⏳
+- **Compte non approvisionné** (équité 0 USC) : OK en analyse seule, mais le dimensionnement papier
+  nécessiterait un solde (petit dépôt réel **ou** démo Cent doté). · ⏳ (décision à prendre)
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- **Collecte des specs réelles Exness via MT5** (étape suivante convenue), puis autorisation explicite de développer.
+- **Offset GMT du serveur Exness** (+ DST) — relever horloge serveur vs UTC.
+- **Commission réelle** Exness Standard Cent — confirmer (0 ou non).
+- **Tick value / tick size / freeze level** — lecture runtime à la première exécution.
+- **Approvisionnement** (réel) ou **démo Cent doté** pour exercer le dimensionnement papier.
+- Puis **autorisation explicite** de développer.
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique.
 - Valeurs par défaut des seuils & références de scoring à confirmer.
 - Commission réelle Exness Standard Cent (ou confirmer indisponible).

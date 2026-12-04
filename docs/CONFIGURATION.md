@@ -4,10 +4,15 @@ Spécification des paramètres `input` prévus. **Valeurs par défaut = hypothè
 expérimentales**, pas des garanties. Tout ce qui est marqué *dynamique* est lu depuis
 les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 
+> **Specs réelles du compte Exness relevées le 2026-12-04** → voir [`SPECS-EXNESS.md`](SPECS-EXNESS.md).
+> Confirmé : symbole **EURUSDc**, digits **5**, contrat **1 000 EUR**, volumes **0.01 / 200 / 0.01**,
+> `stopsLevel` **0**, levier **1:100**, devise compte **USC**, trade **Accès complet**. Ces valeurs restent
+> **lues dynamiquement** au runtime (elles priment sur toute valeur documentée ici).
+
 ## Général
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpSymbol` | string | "" | "" = symbole du graphique ; sinon ex. `EURUSDc` |
+| `InpSymbol` | string | "EURUSDc" | **symbole réel confirmé** (Exness Standard Cent) ; "" = symbole du graphique. SpecGuard résout/valide dynamiquement |
 | `InpMagicNumber` | ulong | 20260101 | identifiant des positions de l'EA |
 | `InpMode` | enum | `ANALYSE_SEULE` | `ANALYSE_SEULE` / `BACKTEST` / `DEMO` / `REEL` |
 | `InpTradingEnabled` | bool | false | garde-fou réel (doit être explicitement activé) |
@@ -132,7 +137,7 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 ## Filtres de sécurité
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits) |
+| `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits). EURUSDc observé ~**0,6 pip** (flottant, 2026-12-04) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
 | `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit |
 | `InpServerGmtOffsetHours` | int | 0 (**à confirmer**) | information de **correspondance/vérification** serveur↔GMT ; **jamais appliquée comme conversion** des heures configurées, et non utilisée pour filtrer tant que non vérifiée |
@@ -165,3 +170,8 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 `SYMBOL_VOLUME_MIN`, `SYMBOL_VOLUME_MAX`, `SYMBOL_VOLUME_STEP`,
 `SYMBOL_TRADE_STOPS_LEVEL`, `SYMBOL_TRADE_FREEZE_LEVEL`, `SYMBOL_TRADE_CONTRACT_SIZE`,
 `ACCOUNT_CURRENCY`, `ACCOUNT_LEVERAGE`, `ACCOUNT_MARGIN_MODE`.
+
+> **Valeurs confirmées (2026-12-04, EURUSDc / Standard Cent — voir [`SPECS-EXNESS.md`](SPECS-EXNESS.md)) :**
+> `DIGITS=5`, `CONTRACT_SIZE=1000` EUR, `VOLUME_MIN=0.01`, `VOLUME_MAX=200`, `VOLUME_STEP=0.01`,
+> `STOPS_LEVEL=0`, `ACCOUNT_CURRENCY=USC`, `ACCOUNT_LEVERAGE=100`, `ACCOUNT_MARGIN_MODE=Hedge`, trade FULL.
+> **Encore à lire au runtime :** `TICK_VALUE`, `TICK_SIZE`, `FREEZE_LEVEL` (absents de la fenêtre Spécification).
