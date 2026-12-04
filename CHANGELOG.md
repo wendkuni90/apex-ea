@@ -201,10 +201,35 @@ applique désormais la **même validation structurelle** que PowerShell (0.1.3/0
   Non-régression batterie **21/21 parité** + cas 0.1.2 + parsers PS 0.1.3/0.1.4. Compilation **0/0**, `src/` intact.
 - Fichier : `tools/check_no_trading.sh`.
 
+#### APEX v0.2 — Lot 1 : module de configuration & `Validate` — 2026-12-04
+**Autorisation d'implémentation du Lot 1 accordée par ChatGPT.** Analyse seule, **0 ordre** ; périmètre
+strict : **configuration + validation**, aucun autre module (SpecGuard/RiskManager/MarketAnalyzer/… non
+démarrés), **aucune** primitive d'exécution. Commit **local** sur `main`, **non poussé**.
+- `src/Include/APEX/Configuration.mqh` (créé) : **tous** les paramètres `input` (surface de configuration,
+  cf. `docs/CONFIGURATION.md`), structure d'instantané `SApexConfig`, et `CApexConfiguration` :
+  - `Load(cfg)` : copie les `input` dans le snapshot + **finitude** de toutes les valeurs numériques
+    (`CheckFinite`, `MathIsValidNumber` — PLAN §5.1).
+  - `Validate(cfg)` : **fonction pure** de cohérence (PLAN §5.1) ⇒ `ST_READY` ou `ST_BLOCKED_CONFIG`
+    (risque, ADX, volatilité, périodes EMA, ratios de rejet + faisabilité `corps+mèche ≤ 1`, RSI pullback,
+    structure, sorties avec **`InpTP_RR ≥ InpMinRR`**, canal range, filtres/coûts, levier, **Σpoids = 100**
+    sur 5 composantes, références de normalisation `> 0`, `InpADX_RefHigh > InpADX_TrendMin`, warm-up).
+  - `LogSnapshot(cfg)` : aperçu journalisé au démarrage (reproductibilité).
+- `src/Experts/APEX/APEX.mq5` (modifié) : `OnInit` enchaîne `Load` → `Validate` ; config invalide ⇒
+  journal + `INIT_PARAMETERS_INCORRECT` (état `ST_BLOCKED_CONFIG`). `OnTick` reste **inerte** (aucune
+  évaluation au Lot 1). Les `input` `InpMode`/`InpTradingEnabled` déménagent dans `Configuration.mqh`.
+- `src/Include/APEX/Types.mqh` (modifié) : `APEX_VERSION` → `0.2.0-lot1`.
+- Heures de session `Inp*SessionHour` : **placeholder `0/0`** (= fenêtre complète selon la décision
+  `start==end`), **non validées** au Lot 1 (filtre de session = Lot 5).
+- **Contrôles** : compilation MetaEditor **0/0** ; scan « 0 ordre » (bash + PowerShell, worktree + staged)
+  **propre** (4 sources) ; hook pré-commit **bloquant** ; **40/40** tests `Validate`/`CheckFinite`
+  (1 valide + 33 règles cassées + 3 cas valides-limites + finitude NaN), exécutés via Strategy Tester
+  (mode calculs mathématiques) sur un harnais **hors dépôt**.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  Suite : **Lot 1 = Configuration + Validate**, interdit tant que la revue de sécurité n'est pas close.
+  Dispositif « 0 ordre » validé ⇒ **Lot 1 (Configuration + Validate) livré** (commit local, non poussé),
+  en attente de revue ChatGPT avant le **Lot 2 (SpecGuard)**.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

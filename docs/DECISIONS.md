@@ -283,12 +283,31 @@ fabriqués) : noTAB/méta/mode/sha/stage ⇒ 2 ; normal ⇒ 0 ; vide ⇒ 1 ; NUL
 terminal ⇒ 0. **Parité bash↔PowerShell en mode staged confirmée.** Non-régression 21/21 + 0.1.2 + parsers PS ;
 compil **0/0** ; `src/` intact ; liste blanche inchangée. · ✅
 
+## 2026-12-04 — Lot 1 : module de configuration & `Validate` (autorisé par ChatGPT)
+Périmètre **strict** : configuration + validation ; aucun autre module ; **0 ordre**, aucune primitive
+d'exécution ; liste blanche inchangée. Commit **local** sur `main`, **non poussé**.
+- **Surface de configuration centralisée** dans `src/Include/APEX/Configuration.mqh` : **tous** les `input`
+  (y compris `InpMode`/`InpTradingEnabled` déplacés depuis `APEX.mq5`), conformes à `docs/CONFIGURATION.md`. · ✅
+- **Instantané `SApexConfig` + `Load`** : les lots suivants liront la config via un **snapshot validé**
+  (jamais en relisant les `input` dispersées) ; `Load` contrôle la **finitude** (`MathIsValidNumber`) de
+  toute valeur numérique (exposée via `CheckFinite`, testable). · ✅
+- **`Validate` = fonction pure** sur le snapshot ⇒ `ST_READY` / `ST_BLOCKED_CONFIG`, implémentant **exactement**
+  les règles PLAN §5.1 (dont **Σpoids = 100** ±1e-6 sur 5 composantes, **`InpTP_RR ≥ InpMinRR`**,
+  **`corps+mèche ≤ 1`**, `InpADX_RefHigh > InpADX_TrendMin`, bornes & ordres des périodes/seuils). · ✅
+- **`OnInit`** : `Load`→`Validate` ; config invalide ⇒ `INIT_PARAMETERS_INCORRECT` (refus explicite,
+  journalisé) ; `OnTick` reste inerte. · ✅
+- **Heures de session `0/0`** : placeholder = **fenêtre complète** (décision `start==end`) ; **non validées**
+  au Lot 1 (filtre de session = Lot 5, aucune règle §5.1). · ⏳ à confirmer au Lot 5
+- **Preuves** : compil **0/0** ; scan « 0 ordre » propre (bash+PowerShell, worktree+staged) ; hook bloquant ;
+  **40/40** tests `Validate`/`CheckFinite` via Strategy Tester (calculs mathématiques), harnais **hors dépôt**. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Autorisation de développer accordée ; Lot 0 livré.** Prochaine porte : **autorisation du Lot 1** (Configuration + Validate).
+- **→ Lot 0 livré + garde-fou durci + Lot 1 (Configuration + Validate) livré** (commit local, non poussé).
+  Prochaine porte : **revue ChatGPT du Lot 1**, puis **autorisation du Lot 2** (SpecGuard).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

@@ -9,7 +9,7 @@
 #define APEX_TYPES_MQH
 
 //--- Version du projet (journalisee au demarrage)
-#define APEX_VERSION "0.2.0-lot0"
+#define APEX_VERSION "0.2.0-lot1"
 
 //--- Mode de fonctionnement (cf. CONFIGURATION.md : InpMode)
 enum ENUM_APEX_MODE
