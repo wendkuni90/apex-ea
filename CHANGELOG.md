@@ -134,6 +134,25 @@ le working-tree, pas l'index) :
   fichier modifié-staged + non-staged + `src/` vide/absent + parité Shell/PowerShell. Compilation **0/0** (inchangée).
 - Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
 
+#### APEX v0.2 — Lot 0.1.1 : corrections complémentaires du garde-fou « 0 ordre » — 2026-12-04
+Micro-lot **exclusivement garde-fou** (aucun `.mq5/.mqh` touché ; aucun module démarré ; liste blanche
+strictement `OrderCalcProfit`/`OrderCalcMargin`). Trois défauts corrigés :
+- **Confinement RÉEL des `#include`** : le chemin est **résolu relativement au fichier** qui le contient
+  (normalisation lexicale `.`/`..`), puis l'appartenance **réelle** à `src/Include/APEX/` est vérifiée —
+  plus de simple test de suffixe. `../../repertoire_externe/Include/APEX/Types.mqh` (même suffixe, hors
+  dossier) est désormais **refusé** ; en `--staged`, la cible doit exister dans l'index.
+- **Portabilité shell** : scanner **déclaré et exécuté en bash explicite** (`#!/usr/bin/env bash`) ; le hook
+  invoque `bash` (plus de `sh`) avec **garde fail-closed** si `bash` est introuvable. Même interprète dans
+  les tests et le hook réel.
+- **Erreurs de lecture jamais = succès** : codes retour `grep` vérifiés (`≥2` ⇒ échec), `git show/ls-files`
+  contrôlés, lecture illisible ⇒ code 2 — des deux côtés (bash **et** PowerShell).
+- Extensions `.MQH/.MQ5` **insensibles à la casse** ; **noms avec espaces** gérés ; **tab/newline refusés** ;
+  **liens symboliques refusés** (worktree `find -type l` ; index mode `120000`).
+- **Tests** : batterie T1–T7 + INC-TRAV-1/2/3 + INC-SYM + READ-1/2 + PATH-1 + EXT-1 + SRC/IDX/OPT, **parité
+  bash↔PowerShell** (21/21), + HOOK-1/2 (propre autorisé / interdit refusé, HEAD inchangé) + SH-1/2. Compilation
+  MetaEditor **0/0** (inchangée, `src/` intact).
+- Fichiers : `tools/check_no_trading.sh`, `tools/check_no_trading.ps1`, `tools/githooks/pre-commit`.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

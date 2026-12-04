@@ -1,120 +1,182 @@
 # =============================================================================
 # APEX - scan statique "0 ordre" (defense en profondeur, PLAN-v0.2 §12)
+# Lot 0.1.1 - parite avec tools/check_no_trading.sh (bash).
+# Confinement reel des #include par resolution lexicale, lecture fail-closed,
+# politique liens symboliques / noms de fichiers, extensions insensibles casse.
 # -----------------------------------------------------------------------------
-# Equivalent fonctionnel de check_no_trading.sh (comportement harmonise).
-#
 #   -Staged    : analyse le CONTENU REEL DE L'INDEX git (tout .mq5/.mqh suivi).
-#   (defaut)   : analyse les fichiers du working-tree (src/, et tests/ si present).
+#   (defaut)   : analyse les fichiers du working-tree.
 #
-# Liste blanche STRICTE : OrderCalcProfit, OrderCalcMargin.
-# Casse : detection INSENSIBLE A LA CASSE (comme la version Shell).
-# Codes : 0 = propre ; 1 = violation ou aucune source ; 2 = erreur operationnelle.
-# Toute erreur de lecture/enumeration => code != 0 (jamais un succes).
+# Liste blanche STRICTE : OrderCalcProfit , OrderCalcMargin.
+# Codes : 0 = propre ; 1 = violation / aucune source ; 2 = erreur operationnelle.
+# Toute source non controlable => code != 0 (fail-closed). tools/ non analyse.
 # =============================================================================
-param([switch]$Staged)
+[CmdletBinding()]
+param(
+  [switch]$Staged,
+  [switch]$Worktree,
+  [Parameter(ValueFromRemainingArguments = $true)] $Rest
+)
+
 $ErrorActionPreference = 'Stop'
+$MODE = if ($Staged) { 'staged' } else { 'worktree' }
 
-function Fail-Op([string]$msg) { Write-Host "[scan] ECHEC: $msg"; exit 2 }
+# Ecrit sur stderr SANS lever (Write-Error sous ErrorActionPreference=Stop
+# leverait une exception terminante et ferait sortir le process en code 1).
+function Fail-Op([string]$m) { [Console]::Error.WriteLine("[scan] ECHEC ($MODE): $m"); exit 2 }
 
-# --- Racine du depot ---------------------------------------------------------
-$root = $null
-try { $root = (& git rev-parse --show-toplevel 2>$null | Select-Object -First 1) } catch { $root = $null }
-if ($root) { $root = $root.Trim() }
-if (-not $root) {
-    if ($Staged) { Fail-Op "pas dans un depot git (mode -Staged impossible)." }
-    $root = Split-Path -Parent $PSScriptRoot
+if ($null -ne $Rest -and @($Rest).Count -gt 0) { Fail-Op "option inconnue '$($Rest -join ' ')'." }
+
+# racine depot
+$ROOT = $null
+try { $ROOT = (& git rev-parse --show-toplevel 2>$null) } catch { $ROOT = $null }
+if ([string]::IsNullOrEmpty($ROOT)) {
+  if ($MODE -eq 'staged') { Fail-Op "pas dans un depot git (mode -Staged impossible)." }
+  $ROOT = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 }
-if (-not $root) { Fail-Op "racine introuvable." }
+$ROOT = ($ROOT -replace '\\','/').TrimEnd('/')
 
-$whitelist = @('ordercalcprofit','ordercalcmargin')   # comparaison en minuscules
-$blacklist = 'OrderSend|MqlTradeRequest|MqlTradeResult|MqlTradeCheckResult|MqlTradeTransaction|CTrade|CExpertTrade|TRADE_ACTION_'
+$AUTH      = 'src/Include/APEX'
+$WHITELIST = @('ordercalcprofit','ordercalcmargin')
+$BLACKLIST = 'OrderSend|MqlTradeRequest|MqlTradeResult|MqlTradeCheckResult|MqlTradeTransaction|CTrade|CExpertTrade|TRADE_ACTION_'
+
 $violations = New-Object System.Collections.Generic.List[string]
-$items = New-Object System.Collections.Generic.List[object]   # @{ Path; Lines }
+$items      = New-Object System.Collections.Generic.List[object]
+$READERR    = $false
 
-# --- Construction de la liste ------------------------------------------------
-if ($Staged) {
-    $raw = & git -C $root ls-files -- src tests 2>$null
-    if ($LASTEXITCODE -ne 0) { Fail-Op "enumeration de l'index impossible (git ls-files)." }
-    $mql = @($raw | Where-Object { $_ -match '\.(mq5|mqh)$' })
-    foreach ($p in $mql) {
-        $content = & git -C $root show (":" + $p) 2>$null
-        if ($LASTEXITCODE -ne 0) { Fail-Op "lecture de l'index impossible pour '$p' (git show)." }
-        $items.Add([pscustomobject]@{ Path = $p; Lines = @($content) })
-    }
-}
-else {
-    $src = Join-Path $root 'src'
-    if (-not (Test-Path $src)) { Fail-Op "src/ absent ou inaccessible ($src)." }
-    $roots = @($src)
-    $tests = Join-Path $root 'tests'
-    if (Test-Path $tests) { $roots += $tests }
-    try {
-        $fileObjs = Get-ChildItem -Path $roots -Recurse -File -Include *.mq5,*.mqh -ErrorAction Stop
-    } catch { Fail-Op "enumeration (Get-ChildItem) impossible: $($_.Exception.Message)" }
-    foreach ($fo in $fileObjs) {
-        try { $content = Get-Content -Path $fo.FullName -ErrorAction Stop }
-        catch { Fail-Op "lecture impossible: $($fo.FullName)" }
-        $items.Add([pscustomobject]@{ Path = $fo.FullName; Lines = @($content) })
-    }
+# --- normalisation lexicale (sans toucher au FS) ---------------------------
+function Lexnorm([string]$p) {
+  if ($p -match '^/' -or $p -match '^[A-Za-z]:') { return '__ABS__' }
+  $st = New-Object System.Collections.Generic.List[string]
+  foreach ($seg in ($p -split '/')) {
+    if ($seg -eq '' -or $seg -eq '.') { continue }
+    elseif ($seg -eq '..') {
+      if ($st.Count -eq 0) { return '__ESCAPE__' }
+      $st.RemoveAt($st.Count - 1)
+    } else { $st.Add($seg) }
+  }
+  return ($st -join '/')
 }
 
-# --- #5 : aucune source => ECHEC --------------------------------------------
+# --- validation d'un #include "..." : $true autorise, $false refuse --------
+function Test-Include([string]$rel, [string]$raw) {
+  $reln = $rel -replace '\\','/'
+  if ($reln -match '/') { $incdir = $reln -replace '/[^/]*$','' } else { $incdir = '' }
+  $tgt = $raw -replace '\\','/'
+  if ($tgt -match '^/' -or $tgt -match '^[A-Za-z]:') { return $false }   # absolu
+  $joined = if ($incdir -ne '') { "$incdir/$tgt" } else { $tgt }
+  $norm = Lexnorm $joined
+  if ($norm -eq '__ABS__' -or $norm -eq '__ESCAPE__' -or $norm -eq '') { return $false }
+  if ($norm -notmatch ('^' + [regex]::Escape($AUTH) + '/')) { return $false }  # reellement sous src/Include/APEX/
+  if ($norm.ToLower() -notmatch '\.(mqh|mq5)$') { return $false }
+  if ($MODE -eq 'staged') {
+    & git -C $ROOT cat-file -e (":" + $norm) 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { return $false }                           # cible presente dans l'index
+  } else {
+    $full = Join-Path $ROOT $norm
+    if (-not (Test-Path -LiteralPath $full)) { return $false }
+    $it = Get-Item -LiteralPath $full -Force
+    if ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }  # pas de lien symbolique
+  }
+  return $true
+}
+
+function Scan-One([string]$rel, [string[]]$lines) {
+  $ln = 0
+  foreach ($line in $lines) {
+    $ln++
+    if ($line -imatch $BLACKLIST)                 { $violations.Add("  INTERDIT         | $rel : ligne $ln : $line") }
+    if ($line -imatch '^\s*#import')              { $violations.Add("  IMPORT           | $rel : ligne $ln : $line") }
+    if ($line -imatch '^\s*#include\s*<')         { $violations.Add("  INCLUDE <sys>    | $rel : ligne $ln -> $line") }
+    elseif ($line -imatch '^\s*#include\s*"([^"]*)"') {
+      $tgt = $matches[1]
+      if (-not (Test-Include $rel $tgt))          { $violations.Add("  INCLUDE interdit | $rel : ligne $ln -> `"$tgt`"") }
+    }
+    elseif ($line -imatch '^\s*#include')         { $violations.Add("  INCLUDE malforme | $rel : ligne $ln -> $line") }
+    foreach ($m in ([regex]::Matches($line, 'Order[A-Za-z0-9_]+', 'IgnoreCase'))) {
+      $tok = $m.Value.ToLower()
+      if ($WHITELIST -notcontains $tok)           { $violations.Add("  ORDER*() hors WL | $rel : ligne $ln : $($m.Value)") }
+    }
+  }
+}
+
+function Bad-Name([string]$p) { return ($p -match "[`t`n`r]") }
+
+# --- Enumeration + politique liens symboliques -----------------------------
+if ($MODE -eq 'staged') {
+  try { & git -C $ROOT rev-parse --is-inside-work-tree 2>$null | Out-Null } catch { Fail-Op "depot git invalide." }
+  if ($LASTEXITCODE -ne 0) { Fail-Op "depot git invalide." }
+
+  $sidx = & git -C $ROOT ls-files -s -- src tests 2>$null
+  if ($LASTEXITCODE -ne 0) { Fail-Op "git ls-files -s KO." }
+  foreach ($l in $sidx) {
+    if ($l -match '^(\d+)\s+\S+\s+\d+\t(.+)$') {
+      $gitMode = $matches[1]; $path = $matches[2]
+      if ($path -notmatch '\.(mq5|mqh)$') { continue }
+      if (Bad-Name $path) { Fail-Op "nom de fichier interdit (tab/newline): $path" }
+      if ($gitMode -eq '120000') { $violations.Add("  SYMLINK interdit | $path (lien symbolique dans l'index)"); continue }
+    }
+  }
+  $paths = & git -C $ROOT ls-files -- src tests 2>$null
+  if ($LASTEXITCODE -ne 0) { Fail-Op "git ls-files KO." }
+  foreach ($p in $paths) {
+    if ($p -notmatch '\.(mq5|mqh)$') { continue }
+    if (Bad-Name $p) { Fail-Op "nom de fichier interdit (tab/newline): $p" }
+    # ne pas relire le contenu d'un lien symbolique (deja signale)
+    $isLink = $false
+    foreach ($l in $sidx) { if ($l -match '^120000\s+\S+\s+\d+\t([^\t]+)$' -and $matches[1] -eq $p) { $isLink = $true; break } }
+    if ($isLink) { continue }
+    try { $blob = & git -C $ROOT show (":" + $p) 2>$null } catch { Fail-Op "git show KO pour '$p'." }
+    if ($LASTEXITCODE -ne 0) { Fail-Op "git show KO pour '$p'." }
+    $items.Add([pscustomobject]@{ Rel = $p; Lines = @($blob) })
+  }
+} else {
+  $src = Join-Path $ROOT 'src'
+  if (-not (Test-Path -LiteralPath $src -PathType Container)) { Fail-Op "src/ absent ou inaccessible ($src)." }
+  $roots = @($src)
+  $testsDir = Join-Path $ROOT 'tests'
+  if (Test-Path -LiteralPath $testsDir -PathType Container) { $roots += $testsDir }
+
+  try { $all = Get-ChildItem -LiteralPath $roots -Recurse -Force -ErrorAction Stop } catch { Fail-Op "enumeration KO: $($_.Exception.Message)" }
+  foreach ($f in $all) {
+    $isLink = ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+    $rel = ($f.FullName -replace '\\','/')
+    $rel = $rel.Substring($ROOT.Length).TrimStart('/')
+    if ($isLink) {
+      if ($rel -match '\.(mq5|mqh)$' -or $f.PSIsContainer) { $violations.Add("  SYMLINK interdit | $rel") }
+      else { $violations.Add("  SYMLINK interdit | $rel") }
+      continue
+    }
+    if ($f.PSIsContainer) { continue }
+    if ($rel -notmatch '\.(mq5|mqh)$') { continue }
+    if (Bad-Name $rel) { Fail-Op "nom de fichier interdit (tab/newline): $rel" }
+    try { $content = Get-Content -LiteralPath $f.FullName -ErrorAction Stop } catch { Fail-Op "lecture KO: $rel" }
+    $items.Add([pscustomobject]@{ Rel = $rel; Lines = @($content) })
+  }
+}
+
+# --- aucune source => ECHEC ------------------------------------------------
 if ($items.Count -eq 0) {
-    Write-Host "[scan] ECHEC: aucune source MQL5 (.mq5/.mqh) trouvee (src/ vide ou sans source)."
-    Write-Host "[scan]        -> controle en ECHEC par securite (mode=$(if($Staged){'staged'}else{'worktree'}))."
+  if ($violations.Count -gt 0) {
+    Write-Output "[scan] ECHEC ($MODE) : aucune source analysable mais violation(s) detectee(s) :"
+    $violations | ForEach-Object { Write-Output $_ }
     exit 1
+  }
+  Write-Error "[scan] ECHEC ($MODE): aucune source MQL5 (.mq5/.mqh) trouvee -- controle en echec par securite."
+  exit 1
 }
 
-Write-Host ("[scan] mode           : {0}" -f $(if($Staged){'staged'}else{'worktree'}))
-Write-Host "[scan] racine         : $root"
-Write-Host "[scan] liste blanche  : OrderCalcProfit OrderCalcMargin (comparaison insensible a la casse)"
+Write-Output "[scan] mode           : $MODE"
+Write-Output "[scan] racine         : $ROOT"
+Write-Output "[scan] liste blanche  : OrderCalcProfit OrderCalcMargin (insensible a la casse)"
 
-foreach ($it in $items) {
-    $p = $it.Path
-    $ln = 0
-    foreach ($line in $it.Lines) {
-        $ln++
-        if ($null -eq $line) { continue }
+foreach ($it in $items) { Scan-One $it.Rel $it.Lines }
 
-        # 1) tokens interdits (insensible a la casse)
-        if ($line -match $blacklist) {
-            $violations.Add(("  INTERDIT         | {0}:{1} : {2}" -f $p, $ln, $line.Trim()))
-        }
-        # 2) #import
-        if ($line -match '^\s*#import') {
-            $violations.Add(("  IMPORT           | {0}:{1} : {2}" -f $p, $ln, $line.Trim()))
-        }
-        # 3) #include <...>
-        if ($line -match '^\s*#include\s*<') {
-            $violations.Add(("  INCLUDE <sys>    | {0}:{1} : {2}" -f $p, $ln, $line.Trim()))
-        }
-        # 4) #include "..."
-        if ($line -match '^\s*#include\s*"([^"]*)"') {
-            $t  = $matches[1]
-            $tn = $t -replace '\\','/'
-            $ok = $false
-            if ($tn -match '^/' -or $tn -match '^[A-Za-z]:') { $ok = $false }         # absolu
-            elseif ($tn -match '/') { $ok = [bool]($tn -match '(^|/)Include/APEX/[^/]+\.(mqh|mq5)$') }
-            else { $ok = [bool]($tn -match '^[A-Za-z0-9_]+\.(mqh|mq5)$') }
-            if (-not $ok) {
-                $violations.Add(("  INCLUDE interdit | {0} : ligne {1} -> ""{2}""" -f $p, $ln, $t))
-            }
-        }
-        # 5) audit Order*() (insensible a la casse)
-        foreach ($m in [regex]::Matches($line, 'Order[A-Za-z0-9_]+\s*\(', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
-            $name = (($m.Value -replace '\s*\(.*','')).ToLower()
-            if ($whitelist -notcontains $name) {
-                $violations.Add(("  ORDER*() hors WL | {0} : {1}()" -f $p, $name))
-            }
-        }
-    }
-}
-
+if ($READERR) { Fail-Op "une ou plusieurs sources n'ont pas pu etre controlees (lecture)." }
 if ($violations.Count -gt 0) {
-    Write-Host ("[scan] ECHEC : primitives/inclusions interdites detectees ({0} source(s) analysee(s)) :" -f $items.Count)
-    $violations | ForEach-Object { Write-Host $_ }
-    exit 1
+  Write-Output "[scan] ECHEC ($MODE) : primitives/inclusions/liens interdits ($($items.Count) source(s) analysee(s)) :"
+  $violations | ForEach-Object { Write-Output $_ }
+  exit 1
 }
-
-Write-Host ("[scan] OK : {0} source(s) MQL5 analysee(s), aucune primitive d'execution interdite." -f $items.Count)
+Write-Output "[scan] OK ($MODE) : $($items.Count) source(s) MQL5 analysee(s), aucune primitive d'execution interdite."
 exit 0

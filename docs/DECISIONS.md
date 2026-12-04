@@ -217,6 +217,25 @@ l'index). Durcissement autorisé, **strictement limité au dispositif** (aucun f
 - **Limites résiduelles documentées** : scan textuel (pas d'AST) ⇒ obfuscation/dispatch dynamique non couverts ;
   `--no-verify` contourne le hook (limite git) ; `.ex5` binaire non scanné. Garantie primaire = revue de code. · ✅
 
+## 2026-12-04 — Lot 0.1.1 : corrections complémentaires du garde-fou (revue ChatGPT)
+Trois défauts bloquants signalés par ChatGPT, corrigés **strictement dans le dispositif** (aucun `.mq5/.mqh`,
+aucun module ; liste blanche inchangée) :
+- **Confinement RÉEL des `#include`** : résolution **relative au fichier** + normalisation lexicale `.`/`..`,
+  puis appartenance **réelle** à `src/Include/APEX/` (fini le test de suffixe). Le cas « même suffixe, hors
+  dossier » (`../../repertoire_externe/Include/APEX/Types.mqh`) et l'échappement au-dessus de la racine sont
+  **refusés** ; en `--staged`, la cible résolue doit exister dans l'index. · ✅
+- **Interprète cohérent** : décision = **bash explicite** (plutôt que POSIX) ; `#!/usr/bin/env bash`, le hook
+  invoque `bash` avec **garde fail-closed** si bash absent (SH-2 vérifié). Même interprète tests ↔ hook. · ✅
+- **Fail-closed sur lecture** : codes retour `grep`/`git` vérifiés (`grep ≥2` ⇒ échec), source illisible ⇒ 2,
+  en **bash et PowerShell** (bug PS corrigé : `Write-Error` sous `Stop` sortait en 1 ⇒ remplacé par stderr
+  direct + `exit 2`). · ✅
+- Extensions `.MQH/.MQ5` **insensibles à la casse** ; **espaces** gérés ; **tab/newline** et **liens symboliques**
+  (worktree `-type l` / index `120000`) **refusés**. · ✅
+- **Tests** : 21/21 en **parité bash↔PowerShell** (T1–T7, INC-TRAV-1/2/3, INC-SYM, READ-1/2, PATH-1, EXT-1,
+  SRC/IDX/OPT) + HOOK-1/2 + SH-1/2 ; compilation MetaEditor **0/0**, `src/` **intact** (`git diff -- src/` vide). · ✅
+- **Non-inviolabilité assumée** : `--no-verify` et un `core.hooksPath` non configuré contournent le hook (limites
+  git documentées) ; le scan reste une **défense en profondeur**, pas une preuve formelle. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).

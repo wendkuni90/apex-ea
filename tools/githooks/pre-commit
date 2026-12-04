@@ -21,7 +21,14 @@ if [ ! -f "$SCAN" ]; then
   exit 1
 fi
 
-sh "$SCAN" --staged
+# Le scanner est declare en BASH explicite (read -d, tableaux). Le hook
+# l'invoque donc avec `bash`, le meme interprete que les tests (coherence).
+if ! command -v bash >/dev/null 2>&1; then
+  echo "[pre-commit] COMMIT REFUSE : bash requis et introuvable (fail-closed)." >&2
+  exit 1
+fi
+
+bash "$SCAN" --staged
 rc=$?
 if [ "$rc" -ne 0 ]; then
   echo "[pre-commit] COMMIT REFUSE (scan code $rc) : primitive interdite ou erreur de controle (analyse seule, 0 ordre)." >&2
