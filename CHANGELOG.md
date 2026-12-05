@@ -222,8 +222,21 @@ démarrés), **aucune** primitive d'exécution. Commit **local** sur `main`, **n
   `start==end`), **non validées** au Lot 1 (filtre de session = Lot 5).
 - **Contrôles** : compilation MetaEditor **0/0** ; scan « 0 ordre » (bash + PowerShell, worktree + staged)
   **propre** (4 sources) ; hook pré-commit **bloquant** ; **40/40** tests `Validate`/`CheckFinite`
-  (1 valide + 33 règles cassées + 3 cas valides-limites + finitude NaN), exécutés via Strategy Tester
+  (1 valide + 34 règles cassées + 3 cas valides-limites + finitude NaN), exécutés via Strategy Tester
   (mode calculs mathématiques) sur un harnais **hors dépôt**.
+
+#### APEX v0.2 — Lot 1 (revue ChatGPT) : durcissement de `Validate` — 2026-12-05
+Deux corrections ciblées demandées à la revue du commit `70ff83f` (périmètre inchangé : Configuration +
+Validate ; aucune autre modification ; 0 ordre ; scanner inchangé ; valeurs par défaut inchangées).
+- **Poids de scoring — bornes individuelles** : `Validate` exige désormais **chaque** poids `≥ 0`
+  (`InpW_Align/Struct/Momentum/Pullback/Exec`) **en plus** de `Σ = 100`. Une config avec un poids négatif
+  compensé pour garder une somme de 100 est **refusée**.
+- **Mode analyse seule — contrôle strict** : `Validate` impose `InpMode == MODE_ANALYSE_SEULE` **et**
+  `InpTradingEnabled == false` ⇒ sinon `ST_BLOCKED_CONFIG` (motif explicite). `OnInit` ne se contente plus
+  d'un simple avertissement : le refus est **dur** (les `Warn` redondants retirés).
+- **Tests** : **45/45** (ajout de `mode_non_analyse`, `mode_demo`, `trading_active`,
+  `poids_negatif_somme100` ⇒ bloqués ; `poids_zero_somme100_OK` ⇒ `ST_READY`). Compil **0/0** ;
+  scan bash+PowerShell (worktree+staged) propre ; hook bloquant.
 
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation

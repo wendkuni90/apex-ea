@@ -301,6 +301,18 @@ d'exécution ; liste blanche inchangée. Commit **local** sur `main`, **non pous
 - **Preuves** : compil **0/0** ; scan « 0 ordre » propre (bash+PowerShell, worktree+staged) ; hook bloquant ;
   **40/40** tests `Validate`/`CheckFinite` via Strategy Tester (calculs mathématiques), harnais **hors dépôt**. · ✅
 
+## 2026-12-05 — Lot 1 : corrections de revue ChatGPT
+Revue du commit `70ff83f` : conforme au périmètre ; deux durcissements de `Validate` demandés (périmètre
+inchangé, 0 ordre, scanner & valeurs par défaut inchangés).
+- **Poids de scoring bornés individuellement** : chaque `InpW_* ≥ 0` (contribution maximale d'une
+  composante), en plus de `Σ = 100`. · justification : la seule somme n'empêche pas un poids négatif
+  compensé ⇒ désormais refusé. · ✅
+- **Mode analyse seule strict** : `InpMode == MODE_ANALYSE_SEULE` **et** `InpTradingEnabled == false`
+  deviennent des **règles bloquantes** (`ST_BLOCKED_CONFIG`), plus de simple avertissement dans `OnInit`.
+  · justification : invariant v0.2 « 0 ordre » non négociable. · ✅
+- **Tests 45/45** (3 cas mode/trading + 1 poids négatif compensé ⇒ bloqués ; 1 poids nul compensé ⇒
+  `ST_READY`). · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).

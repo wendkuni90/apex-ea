@@ -379,6 +379,14 @@ ENUM_APEX_STATE CApexConfiguration::Validate(const SApexConfig &cfg, string &rea
   {
    reason = "";
 
+   //--- Invariant v0.2 : ANALYSE SEULE - 0 ORDRE (strict)
+   //    Le mode doit etre exclusivement MODE_ANALYSE_SEULE et le garde-fou
+   //    InpTradingEnabled doit etre false. Toute violation => BLOCKED_CONFIG.
+   if(cfg.mode != MODE_ANALYSE_SEULE)
+     { reason = "InpMode doit etre exclusivement MODE_ANALYSE_SEULE (v0.2 : 0 ordre)"; return ST_BLOCKED_CONFIG; }
+   if(cfg.tradingEnabled)
+     { reason = "InpTradingEnabled doit etre false (v0.2 : 0 ordre)"; return ST_BLOCKED_CONFIG; }
+
    //--- Risque : 0 < risk <= cap ; cap > 0 ; maxDaily >= risk
    if(!(cfg.riskPercentCap > 0.0))
      { reason = "InpRiskPercentCap doit etre > 0"; return ST_BLOCKED_CONFIG; }
@@ -459,8 +467,19 @@ ENUM_APEX_STATE CApexConfiguration::Validate(const SApexConfig &cfg, string &rea
    if(!(cfg.expectedLeverage > 0))
      { reason = "InpExpectedLeverage doit etre > 0"; return ST_BLOCKED_CONFIG; }
 
-   //--- Scoring : Somme des poids = 100 (+/- 1e-6) sur 5 composantes ;
+   //--- Scoring : chaque poids >= 0 (contribution maximale d'une composante) ;
+   //    Somme des poids = 100 (+/- 1e-6) sur 5 composantes ;
    //    references de normalisation strictement positives ; ScoreMin dans [0,100]
+   if(!(cfg.wAlign >= 0.0))
+     { reason = "InpW_Align doit etre >= 0"; return ST_BLOCKED_CONFIG; }
+   if(!(cfg.wStruct >= 0.0))
+     { reason = "InpW_Struct doit etre >= 0"; return ST_BLOCKED_CONFIG; }
+   if(!(cfg.wMomentum >= 0.0))
+     { reason = "InpW_Momentum doit etre >= 0"; return ST_BLOCKED_CONFIG; }
+   if(!(cfg.wPullback >= 0.0))
+     { reason = "InpW_Pullback doit etre >= 0"; return ST_BLOCKED_CONFIG; }
+   if(!(cfg.wExec >= 0.0))
+     { reason = "InpW_Exec doit etre >= 0"; return ST_BLOCKED_CONFIG; }
    double sumW = cfg.wAlign + cfg.wStruct + cfg.wMomentum + cfg.wPullback + cfg.wExec;
    if(MathAbs(sumW - 100.0) > 1e-6)
      { reason = "somme des poids de scoring != 100 (= " + DoubleToString(sumW, 6) + ")"; return ST_BLOCKED_CONFIG; }

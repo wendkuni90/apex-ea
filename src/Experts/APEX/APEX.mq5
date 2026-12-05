@@ -35,11 +35,8 @@ int OnInit(void)
    g_logger.SetPrefix("APEX");
    g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 1, configuration & Validate).");
    g_logger.Info("Mode=" + EnumToString(InpMode) + "  TradingEnabled=" + (string)InpTradingEnabled);
-
-   if(InpMode != MODE_ANALYSE_SEULE)
-      g_logger.Warn("Lot 1 : seul MODE_ANALYSE_SEULE est prevu ; aucune execution n'existe de toute facon.");
-   if(InpTradingEnabled)
-      g_logger.Warn("InpTradingEnabled=true sans effet : aucune primitive d'execution n'est implementee.");
+   // Invariant v0.2 (ANALYSE SEULE - 0 ORDRE) : controle STRICT dans Validate()
+   // ci-dessous (InpMode != MODE_ANALYSE_SEULE ou InpTradingEnabled => BLOCKED_CONFIG).
 
    //--- 1) Snapshot + controle de finitude de toutes les valeurs numeriques (PLAN 5.1)
    string reason = "";
