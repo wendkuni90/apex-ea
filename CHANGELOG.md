@@ -238,11 +238,40 @@ Validate ; aucune autre modification ; 0 ordre ; scanner inchangé ; valeurs par
   `poids_negatif_somme100` ⇒ bloqués ; `poids_zero_somme100_OK` ⇒ `ST_READY`). Compil **0/0** ;
   scan bash+PowerShell (worktree+staged) propre ; hook bloquant.
 
+#### APEX v0.2 — Lot 2 : `SpecGuard` + `Validate` — 2026-12-05
+**Autorisation d'implémentation du Lot 2 accordée par ChatGPT** (Lot 1 validé/clos, commit `40dd400`
+accepté). Analyse seule, **0 ordre** ; périmètre strict : SpecGuard + son intégration + tests ; aucun autre
+module (RiskManager L3 / MarketAnalyzer L4 / SessionFilter-SignalEngine L5 non démarrés) ; **aucune**
+primitive d'exécution ; scanner « 0 ordre » **inchangé**. Commit **local** sur `main`, **non poussé**.
+- `src/Include/APEX/SpecGuard.mqh` (créé) : structures `SymbolSpecs`/`AccountSpecs` (PLAN §11, + champs de
+  gating `tradeMode`/`execMode`/`fillingFlags` lus au runtime) et `CApexSpecGuard` :
+  - `ResolveSymbol` (PLAN §5.2) : `InpSymbol` renseigné ⇒ existence via **`SymbolExist`** (autorité) +
+    `SymbolSelect` *best-effort* ; vide ⇒ énumération des candidats `EURUSD` (1 ⇒ ok ; 0 ou >1 ⇒ `BLOCKED_SPECS`).
+  - `ReadSymbolSpecs` / `ReadAccountSpecs` : **lecture dynamique** (`SymbolInfo*` overloads booléens,
+    `AccountInfo*`), jamais de valeur codée en dur ; calcule `pip` (pipFactor 3/5⇒10) et `volMaxGrid` (§5.3).
+  - `Validate` : **fonction pure** (PLAN §5.3 + attentes projet) ⇒ `ST_READY` / `ST_BLOCKED_SPECS` : symbole
+    exact = `InpSymbol`, digits/point/tickSize/tickValue/contractSize `> 0`, volMin/volStep `> 0`,
+    `volMin ≤ volMax`, `volMaxGrid ≥ volMin`, stops/freeze `≥ 0`, **`TRADE_MODE == FULL`**, exec mode connu,
+    masque de remplissage `≠ 0`, **`ACCOUNT_LEVERAGE == InpExpectedLeverage`**, équité **finie & > 0**, devise lisible.
+  - `Run` (resolve→read→validate) + `LogSpecs`.
+- `src/Experts/APEX/APEX.mq5` (modifié) : `OnInit` enchaîne config `Validate` puis `SpecGuard.Run` ; specs
+  incohérentes ⇒ journal + `INIT_FAILED` (`ST_BLOCKED_SPECS`). `OnTick` reste **inerte**.
+- `src/Include/APEX/Types.mqh` (modifié) : `APEX_VERSION` → `0.2.0-lot2`.
+- **Décision signalée** : `ResolveSymbol` s'appuie sur `SymbolExist` (et non sur l'échec de `SymbolSelect`)
+  car `SymbolSelect` renvoie `false` dans le Strategy Tester pour un symbole valide — suivre §5.2 à la lettre
+  casserait la porte de validation testeur (§13). Correctif de robustesse, pas de changement stratégique.
+- **Commission** : `SpecGuard` ne calcule aucun coût ; `InpCommissionPerLotPerSide = -1` reste **UNAVAILABLE**
+  (jamais assimilé à 0).
+- **Contrôles** : compilation MetaEditor **0/0** ; scan « 0 ordre » (bash + PowerShell, worktree + staged)
+  **propre** (5 sources) ; hook pré-commit **bloquant** ; **31/31** tests (30 logique pure `Validate`/
+  `VolMaxGrid` : baseline + 21 incohérences bloquées + 5 valides-limites + 3 grille ; **+1 intégration**
+  lecture dynamique réelle EURUSDc via Strategy Tester ⇒ `ST_READY`).
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  Dispositif « 0 ordre » validé ⇒ **Lot 1 (Configuration + Validate) livré** (commit local, non poussé),
-  en attente de revue ChatGPT avant le **Lot 2 (SpecGuard)**.
+  **Lot 1 (Configuration + Validate) validé/clos** (poussé), puis **Lot 2 (SpecGuard + Validate) livré**
+  (commit local, non poussé), en attente de revue ChatGPT avant le **Lot 3 (RiskManager)**.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

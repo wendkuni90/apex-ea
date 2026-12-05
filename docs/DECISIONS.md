@@ -313,13 +313,32 @@ inchangé, 0 ordre, scanner & valeurs par défaut inchangés).
 - **Tests 45/45** (3 cas mode/trading + 1 poids négatif compensé ⇒ bloqués ; 1 poids nul compensé ⇒
   `ST_READY`). · ✅
 
+## 2026-12-05 — Lot 2 : SpecGuard + Validate (autorisé par ChatGPT)
+Périmètre **strict** : SpecGuard + intégration + tests ; 0 ordre ; scanner & valeurs par défaut inchangés ;
+aucun autre module. Commit **local** sur `main`, **non poussé**.
+- **Lecture 100 % dynamique** des specs symbole/compte (`SymbolInfo*`/`AccountInfo*`), **jamais** de valeur
+  codée en dur ; `pip` et `volMaxGrid` **calculés** à partir des lectures (PLAN §5.2/5.3). · ✅
+- **`Validate` pur sur structs** (`SymbolSpecs`/`AccountSpecs`, PLAN §11) ⇒ `ST_READY`/`ST_BLOCKED_SPECS` :
+  symbole exact, prix/volumes/contrat `> 0`, `volMin ≤ volMax`, `volMaxGrid ≥ volMin`, **`TRADE_MODE==FULL`**,
+  exec mode connu, remplissage `≠ 0`, **levier == attendu**, **équité finie & > 0**, devise lisible. · ✅
+- **Résolution via `SymbolExist`** (autorité) + `SymbolSelect` best-effort : décision de robustesse car
+  `SymbolSelect` renvoie `false` dans le Strategy Tester pour un symbole valide ; le suivi littéral de §5.2
+  (« échec SymbolSelect ⇒ BLOCKED ») casserait la porte de validation testeur (§13). Pas de changement
+  stratégique. · ✅ (à confirmer en revue)
+- **Commission inchangée** : `-1` = UNAVAILABLE, jamais 0 ; SpecGuard ne touche pas aux coûts. · ✅
+- **Équité réelle 0** ⇒ `BLOCKED_SPECS` au runtime sur le compte réel non approvisionné : **comportement
+  attendu** (dimensionnement impossible sans équité ; tests à équités fictives). · ✅
+- **Tests 31/31** : 30 logique pure (`Validate` + `VolMaxGrid`) + 1 **intégration** (lecture réelle EURUSDc
+  via Strategy Tester ⇒ `ST_READY` ; specs lues conformes à SPECS-EXNESS). · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Lot 0 livré + garde-fou durci + Lot 1 (Configuration + Validate) livré** (commit local, non poussé).
-  Prochaine porte : **revue ChatGPT du Lot 1**, puis **autorisation du Lot 2** (SpecGuard).
+- **→ Lot 0 + garde-fou durci + Lot 1 (validé/clos, poussé) + Lot 2 (SpecGuard + Validate) livré**
+  (commit local, non poussé). Prochaine porte : **revue ChatGPT du Lot 2**, puis **autorisation du Lot 3**
+  (RiskManager).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
