@@ -315,12 +315,30 @@ hook (bash) l'acceptait.
 - Conséquence assumée de la limite de mot : un identifiant **utilisateur** contenant `Order` en milieu de nom
   (`ApexOrderGetX(`) n'est plus signalé ; les fonctions MQL5 `Order*` (toujours en début de mot) restent détectées.
 
+#### APEX v0.2 — Lot 3 : `RiskManager` + tests à équités fictives — 2026-12-06
+Autorisé par ChatGPT. Périmètre strict : `src/Include/APEX/RiskManager.mqh` (nouveau) ; aucun autre module
+modifié (`APEX.mq5`, `Types.mqh`, `Configuration.mqh`, `SpecGuard.mqh` inchangés) ; 0 ordre.
+- **PLAN §8.0** : préconditions finies/cohérentes (équité > 0, Bid/Ask > 0, spread ≥ 0, SL/TP finis,
+  `|entry − SL| > 0`, SL côté perte et TP côté gain, marge libre ≥ 0, budget > 0, direction ±1, specs
+  dénominateurs ; règles §5.1 de risque/coûts ré-appliquées en défense) ⇒ sinon `REFUS_CALC_INVALIDE`.
+- **§8.1** : budget → perte à `volMin` (`OrderCalcProfit`) → `REFUS_RISQUE_MIN_LOT` (jamais de volume forcé) →
+  `volCand` → alignement **ancré sur `volMin`** (vers le bas) → plafond `volMaxGrid` → validation MIN/MAX/STEP →
+  **recalcul obligatoire** → `REFUS_RISQUE` si `riskGross > budget`.
+- **§8.2** : `pipMoney`, slippage aller-retour ; commission `< 0` ⇒ `UNAVAILABLE`, total **non calculé**, rendu
+  **`NA`** ; `≥ 0` ⇒ `MANUAL` ; total non fini ⇒ refus ; flag seul en v0.2, refus si `InpEnforceTotalRiskBudget`.
+- **§8.3** : `OrderCalcMargin` invalide ⇒ `REFUS_CALC_INVALIDE` ; marge > marge libre ⇒ `REFUS_MARGE`.
+- **§8.4** : `entryFill` = Ask (BUY) / Bid (SELL), `close = SL` ⇒ spread compté une seule fois.
+- **Équité et marge libre injectées** (aucune lecture `AccountInfo*`, aucun `input`) ; calculateur injecté
+  `IApexCalc` (production : `CApexMt5Calc` = `OrderCalcProfit`/`OrderCalcMargin`).
+- **Tests : 104/104** (harnais hors dépôt, testeur en barres, dépôt **USC**, équités **fictives** 100/500/1000 USC
+  + équité réelle 0 ⇒ refus ; recalcul, plafond, marge, §8.4, coûts, convention commission, NaN/±Inf, retours
+  MT5 invalides, grille de volume). Compil **0/0** ; scans bash+PowerShell (worktree+staged) propres (6 sources).
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  **Lot 1 (Configuration + Validate) validé/clos** (poussé), puis **Lot 2 (SpecGuard + Validate) livré**
-  (commit local, non poussé) avec ses corrections de revue, en attente de la revue finale ChatGPT avant le
-  **Lot 3 (RiskManager)**.
+  **Lots 1 (Configuration) et 2 (SpecGuard) validés/clos** (poussés) ; correctif de parité du garde-fou puis
+  **Lot 3 (RiskManager) livré** (commits locaux, non poussés), en attente de la revue ChatGPT avant le Lot 4.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

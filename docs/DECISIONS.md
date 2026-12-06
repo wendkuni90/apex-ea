@@ -364,14 +364,30 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Preuve** : banc de parité 28/28 (worktree + staged + hook réel) ; 19/28 avant correctif. Commit **distinct**
   du Lot 3. · ✅
 
+## 2026-12-06 — Lot 3 : RiskManager (autorisé par ChatGPT) + arbitrages
+- **RiskManager = PLAN §8.0–§8.4 littéral** ; équité/marge libre **injectées** (exploitation : `APEX.mq5`
+  transmettra `ACCOUNT_EQUITY`/`ACCOUNT_MARGIN_FREE` — câblage au lot du signal) ; tests à équités **fictives**. · ✅
+- **`InpLotCapManual`** : **non intégré** au dimensionnement ; §8.1 reste la référence (arbitrage ChatGPT). · ✅
+- **Cohérence SL/TP** : SL côté gain ou TP côté perte ⇒ `REFUS_CALC_INVALIDE` (interprétation §8.0 + principe §4
+  confirmée). · ✅
+- **`stopsLevel` / `REFUS_INVALID_STOPS_DISTANCE`** : réservé au SignalEngine (Lot 5, §7.5) ; code déclaré, non
+  émis par le RiskManager. · ✅
+- **`InpEnforceTotalRiskBudget=true`** ⇒ `REFUS_RISQUE` si total estimé > budget (CONFIGURATION.md) ; défaut
+  `false` = flag seul. · ✅
+- **Défense en profondeur** : préconditions et paramètres critiques re-vérifiés dans le RiskManager. · ✅
+- **Commission** : convention vérifiée — CONFIGURATION.md (« **< 0 = indisponible** »), PLAN §5.1 et §8.2
+  (`< 0`) ⇒ **toute** valeur négative finie = `UNAVAILABLE` (pas seulement `-1`) ; aucun refus ajouté (ce serait
+  modifier la convention) ; non finie ⇒ refus. Tests `-1`, `-2` ⇒ `UNAVAILABLE`/`NA` ; `-Inf` ⇒ refus. · ✅
+- **Observation testeur** : en dépôt USC, `OrderCalcProfit` applique `TICK_VALUE_LOSS = 1,02` et arrondit au
+  centime ; en dépôt USD, l'arrondi au cent sous-estime le risque à `volMin` ⇒ tests du risque en **USC**. · ℹ️
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Lot 0 + garde-fou durci + Lot 1 (validé/clos, poussé) + Lot 2 (SpecGuard + Validate) livré puis
-  corrigé après revue** (commit local, non poussé). Prochaine porte : **revue finale ChatGPT du Lot 2**,
-  puis **autorisation du Lot 3** (RiskManager).
+- **→ Lots 0, 1, 2 validés/clos (poussés)** ; correctif de parité du garde-fou + **Lot 3 (RiskManager) livré**
+  (commits locaux, non poussés). Prochaine porte : **revue ChatGPT du Lot 3**, puis autorisation du Lot 4.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
