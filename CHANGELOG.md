@@ -286,11 +286,25 @@ Corrections ciblées demandées à la revue du commit `a69f107` (périmètre Lot
   preuve `SymbolExist`/`SymbolSelect`/`SymbolInfo*` en 2 modèles). Compil **0/0** ; scan bash+PowerShell
   (worktree+staged) propre (5 sources) ; hook bloquant.
 
+#### APEX v0.2 — Lot 2 (correction finale ChatGPT) : finitude de `pip` + cohérence du harnais — 2026-12-06
+Correction ciblée demandée à la revue du commit `5053a75` (rien d'autre modifié ; 0 ordre ; scanner, valeurs
+par défaut et formules inchangés ; aucun Lot 3).
+- **`Validate`** : `pip` contrôlé **fini et strictement positif** (`MathIsValidNumber(s.pip)` + `> 0`), juste
+  après `point` ⇒ sinon `ST_BLOCKED_SPECS`. Tests ajoutés : `pip_+inf`, `pip_NaN`, `pip<=0` ⇒ bloqués.
+- **Harnais (hors dépôt) rendu cohérent**, deux scénarios distincts via `InpScenario` :
+  **1 — barres/ticks (tests positifs)** : logique pure + preuve « select OK & lecture OK » + intégration
+  attendue `ST_READY` ⇒ **45/45** ; **2 — calculs mathématiques (preuve négative)** : `SymbolSelect` échoue
+  (4305) **et** lecture `SymbolInfo*` échoue (4301) ⇒ intégration **attendue** `ST_BLOCKED_SPECS`, comptée
+  comme réussite ⇒ **2/2**. Libellé erroné « lecture possible malgré SymbolSelect » remplacé par un libellé
+  conditionnel (« lecture SymbolInfo* IMPOSSIBLE (symbole non chargé) » quand la lecture échoue).
+- Compil **0/0** ; scan bash+PowerShell (worktree+staged) propre (5 sources) ; hook pré-commit exécuté.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lot 1 (Configuration + Validate) validé/clos** (poussé), puis **Lot 2 (SpecGuard + Validate) livré**
-  (commit local, non poussé), en attente de revue ChatGPT avant le **Lot 3 (RiskManager)**.
+  (commit local, non poussé) avec ses corrections de revue, en attente de la revue finale ChatGPT avant le
+  **Lot 3 (RiskManager)**.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

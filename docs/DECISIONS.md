@@ -345,6 +345,16 @@ valeurs par défaut inchangés).
   `SymbolExist` du Lot 2 initial n'était pas justifiée ⇒ **revert**. · ✅
 - **Tests 41/41** (8 cas `+inf` + `equite_+inf` + `VMG_fini` + preuve 2 modèles + intégration `ST_READY`). · ✅
 
+## 2026-12-06 — Lot 2 : correction finale de revue ChatGPT
+Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
+- **`pip` fini et > 0 exigé dans `Validate`** (`MathIsValidNumber`) ⇒ sinon `BLOCKED_SPECS`. · justification :
+  `pip` dérive de `point × facteur` et sert aux conversions pips↔points ; une valeur non finie ne doit jamais
+  passer. Tests `pip_+inf` / `pip_NaN` / `pip<=0`. · ✅
+- **Modèle « calculs mathématiques » ⇒ `BLOCKED_SPECS` est le résultat attendu** (symbole non chargé :
+  `SymbolSelect` 4305 et `SymbolInfo*` 4301). Le harnais sépare désormais **scénario 1 barres/ticks**
+  (positif, `ST_READY`, 45/45) et **scénario 2 calculs mathématiques** (preuve négative, `ST_BLOCKED_SPECS`
+  compté comme réussite, 2/2) ; libellé de preuve rendu conditionnel au résultat réel de la lecture. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).

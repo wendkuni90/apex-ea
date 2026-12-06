@@ -269,6 +269,8 @@ ENUM_APEX_STATE CApexSpecGuard::Validate(const SApexConfig &cfg, const SymbolSpe
      { reason = "digits invalide (<= 0)"; return ST_BLOCKED_SPECS; }
    if(!MathIsValidNumber(s.point) || !(s.point > 0.0))
      { reason = "point invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.pip) || !(s.pip > 0.0))
+     { reason = "pip invalide (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
    if(!MathIsValidNumber(s.tickSize) || !(s.tickSize > 0.0))
      { reason = "tickSize invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
    if(!MathIsValidNumber(s.tickValue) || !(s.tickValue > 0.0))
