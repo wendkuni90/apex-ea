@@ -103,21 +103,19 @@ bool CApexSpecGuard::ResolveSymbol(const string inpSymbol, string &resolved, str
    reason   = "";
    resolved = "";
 
-   //--- Note (PLAN 5.2) : l'EXISTENCE du symbole fait autorite via
-   //    SymbolExist(). SymbolSelect() est best-effort (ajout au Market
-   //    Watch) : il renvoie false dans le Strategy Tester pour un symbole
-   //    pourtant valide (Market Watch non modifiable en test) ; son echec
-   //    ne doit donc PAS bloquer tant que le symbole existe et est lisible.
-   bool isCustom = false;
-
+   //--- PLAN 5.2 (comportement litteral) : SymbolSelect(..., true) ; echec
+   //    => BLOCKED_SPECS. Preuve reproductible (harnais testeur, revue Lot 2) :
+   //    en environnement valide (live, testeur en barres/ticks) SymbolSelect
+   //    reussit et SymbolInfo* est lisible ; la seule situation d'echec
+   //    observee (testeur en "calculs mathematiques") ne charge pas non plus
+   //    les specs (SymbolInfo* echoue aussi) : bloquer y est donc correct.
    if(inpSymbol != "")
      {
-      if(!SymbolExist(inpSymbol, isCustom))
+      if(!SymbolSelect(inpSymbol, true))
         {
-         reason = "symbole '" + inpSymbol + "' inexistant chez le broker";
+         reason = "symbole '" + inpSymbol + "' introuvable / non selectionnable (SymbolSelect a echoue)";
          return false;
         }
-      SymbolSelect(inpSymbol, true); // best-effort (sans effet dans le testeur)
       resolved = inpSymbol;
       return true;
      }
@@ -146,12 +144,11 @@ bool CApexSpecGuard::ResolveSymbol(const string inpSymbol, string &resolved, str
       reason = "plusieurs candidats 'EURUSD' (" + (string)n + ") ; renseigner InpSymbol explicitement";
       return false;
      }
-   if(!SymbolExist(candidats[0], isCustom))
+   if(!SymbolSelect(candidats[0], true))
      {
-      reason = "symbole '" + candidats[0] + "' inexistant";
+      reason = "symbole '" + candidats[0] + "' non selectionnable (SymbolSelect a echoue)";
       return false;
      }
-   SymbolSelect(candidats[0], true); // best-effort
    resolved = candidats[0];
    return true;
   }
@@ -231,11 +228,23 @@ bool CApexSpecGuard::ReadSymbolSpecs(const string symbol, SymbolSpecs &s, string
 //+------------------------------------------------------------------+
 bool CApexSpecGuard::ReadAccountSpecs(AccountSpecs &a, string &reason) const
   {
-   reason       = "";
+   reason = "";
+   //--- Les AccountInfo* n'ont pas d'overload booleen : on ne peut pas
+   //    presumer qu'une lecture est valide "parce qu'elle renvoie une valeur".
+   //    On reinitialise l'erreur, on lit, puis on verifie GetLastError() ; la
+   //    coherence des VALEURS (equite finie > 0, levier == attendu, devise non
+   //    vide, etc.) est en plus controlee par Validate() AVANT tout usage.
+   ResetLastError();
    a.currency   = AccountInfoString(ACCOUNT_CURRENCY);
    a.equity     = AccountInfoDouble(ACCOUNT_EQUITY);
    a.leverage   = AccountInfoInteger(ACCOUNT_LEVERAGE);
-   a.marginMode = (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE);
+   a.marginMode = (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE); // journalise ; non bloquant (PLAN : pas de contrainte)
+   int err = GetLastError();
+   if(err != 0)
+     {
+      reason = "lecture des proprietes du compte en echec (GetLastError=" + (string)err + ")";
+      return false;
+     }
    return true;
   }
 
@@ -254,27 +263,28 @@ ENUM_APEX_STATE CApexSpecGuard::Validate(const SApexConfig &cfg, const SymbolSpe
    if(cfg.symbol != "" && s.name != cfg.symbol)
      { reason = "symbole resolu '" + s.name + "' != InpSymbol '" + cfg.symbol + "'"; return ST_BLOCKED_SPECS; }
 
-   //--- Proprietes de prix : finies et strictement positives
+   //--- Proprietes de prix : FINIES (MathIsValidNumber, rejette +/-inf et nan)
+   //    et strictement positives. (value>0 seul ne rejette PAS +inf.)
    if(!(s.digits > 0))
      { reason = "digits invalide (<= 0)"; return ST_BLOCKED_SPECS; }
-   if(!(s.point > 0.0))
-     { reason = "point invalide / indisponible (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
-   if(!(s.tickSize > 0.0))
-     { reason = "tickSize invalide / indisponible (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
-   if(!(s.tickValue > 0.0))
-     { reason = "tickValue invalide / indisponible (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
-   if(!(s.contractSize > 0.0))
-     { reason = "contractSize invalide / indisponible (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.point) || !(s.point > 0.0))
+     { reason = "point invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.tickSize) || !(s.tickSize > 0.0))
+     { reason = "tickSize invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.tickValue) || !(s.tickValue > 0.0))
+     { reason = "tickValue invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.contractSize) || !(s.contractSize > 0.0))
+     { reason = "contractSize invalide / indisponible (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
 
-   //--- Volumes : volMin>0, volStep>0, volMin<=volMax, volMaxGrid>=volMin
-   if(!(s.volMin > 0.0))
-     { reason = "volMin invalide (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
-   if(!(s.volStep > 0.0))
-     { reason = "volStep invalide (<= 0 ou non fini)"; return ST_BLOCKED_SPECS; }
-   if(!(s.volMax >= s.volMin))
-     { reason = "volMax < volMin (grille de volume incoherente)"; return ST_BLOCKED_SPECS; }
-   if(!(s.volMaxGrid >= s.volMin))
-     { reason = "volMaxGrid < volMin (alignement de volume incoherent)"; return ST_BLOCKED_SPECS; }
+   //--- Volumes : finis ; volMin>0, volStep>0, volMin<=volMax, volMaxGrid>=volMin
+   if(!MathIsValidNumber(s.volMin) || !(s.volMin > 0.0))
+     { reason = "volMin invalide (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.volStep) || !(s.volStep > 0.0))
+     { reason = "volStep invalide (non fini ou <= 0)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.volMax) || !(s.volMax >= s.volMin))
+     { reason = "volMax non fini ou < volMin (grille de volume incoherente)"; return ST_BLOCKED_SPECS; }
+   if(!MathIsValidNumber(s.volMaxGrid) || !(s.volMaxGrid >= s.volMin))
+     { reason = "volMaxGrid non fini ou < volMin (alignement de volume incoherent)"; return ST_BLOCKED_SPECS; }
 
    //--- Niveaux stops / freeze : lisibles et >= 0
    if(!(s.stopsLevel >= 0))

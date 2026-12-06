@@ -321,24 +321,38 @@ aucun autre module. Commit **local** sur `main`, **non poussé**.
 - **`Validate` pur sur structs** (`SymbolSpecs`/`AccountSpecs`, PLAN §11) ⇒ `ST_READY`/`ST_BLOCKED_SPECS` :
   symbole exact, prix/volumes/contrat `> 0`, `volMin ≤ volMax`, `volMaxGrid ≥ volMin`, **`TRADE_MODE==FULL`**,
   exec mode connu, remplissage `≠ 0`, **levier == attendu**, **équité finie & > 0**, devise lisible. · ✅
-- **Résolution via `SymbolExist`** (autorité) + `SymbolSelect` best-effort : décision de robustesse car
-  `SymbolSelect` renvoie `false` dans le Strategy Tester pour un symbole valide ; le suivi littéral de §5.2
-  (« échec SymbolSelect ⇒ BLOCKED ») casserait la porte de validation testeur (§13). Pas de changement
-  stratégique. · ✅ (à confirmer en revue)
+- **Résolution du symbole** : d'abord via `SymbolExist` (commit `a69f107`), **puis revert au littéral §5.2**
+  (`SymbolSelect` échec ⇒ `BLOCKED_SPECS`) après revue — voir l'entrée 2026-12-06. · ✅
 - **Commission inchangée** : `-1` = UNAVAILABLE, jamais 0 ; SpecGuard ne touche pas aux coûts. · ✅
 - **Équité réelle 0** ⇒ `BLOCKED_SPECS` au runtime sur le compte réel non approvisionné : **comportement
   attendu** (dimensionnement impossible sans équité ; tests à équités fictives). · ✅
 - **Tests 31/31** : 30 logique pure (`Validate` + `VolMaxGrid`) + 1 **intégration** (lecture réelle EURUSDc
   via Strategy Tester ⇒ `ST_READY` ; specs lues conformes à SPECS-EXNESS). · ✅
 
+## 2026-12-06 — Lot 2 : corrections de revue ChatGPT
+Revue du commit `a69f107` : positive ; corrections ciblées (périmètre Lot 2 inchangé, 0 ordre, scanner &
+valeurs par défaut inchangés).
+- **Finitude stricte dans `Validate`** : `MathIsValidNumber()` ajouté sur point/tickSize/tickValue/
+  contractSize/volMin/volMax/volStep/volMaxGrid. · justification : `value > 0` seul ne rejette pas `+inf`. · ✅
+- **`ReadAccountSpecs` durci** : `ResetLastError()` + `GetLastError()` ⇒ une lecture en échec n'est plus
+  présumée valide ; les valeurs restent contrôlées par `Validate` avant tout usage. · ✅
+- **`marginMode`** : lu & **journalisé**, **non bloquant** — le PLAN n'impose aucune contrainte dessus ;
+  aucune contrainte stratégique ajoutée (conforme à la demande). · ✅
+- **Résolution du symbole — retour au littéral §5.2** : `SymbolSelect` échec ⇒ `BLOCKED_SPECS`. · justification :
+  la preuve testeur montre que l'échec de `SymbolSelect` (mode « calculs mathématiques », err 4305) coïncide
+  avec l'échec de **toutes** les lectures `SymbolInfo*` (err 4301) ⇒ le scénario « select échoue mais lectures
+  OK » **n'existe pas** ; en environnement valide (live, testeur barres/ticks) `SymbolSelect` réussit. L'adaptation
+  `SymbolExist` du Lot 2 initial n'était pas justifiée ⇒ **revert**. · ✅
+- **Tests 41/41** (8 cas `+inf` + `equite_+inf` + `VMG_fini` + preuve 2 modèles + intégration `ST_READY`). · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Lot 0 + garde-fou durci + Lot 1 (validé/clos, poussé) + Lot 2 (SpecGuard + Validate) livré**
-  (commit local, non poussé). Prochaine porte : **revue ChatGPT du Lot 2**, puis **autorisation du Lot 3**
-  (RiskManager).
+- **→ Lot 0 + garde-fou durci + Lot 1 (validé/clos, poussé) + Lot 2 (SpecGuard + Validate) livré puis
+  corrigé après revue** (commit local, non poussé). Prochaine porte : **revue finale ChatGPT du Lot 2**,
+  puis **autorisation du Lot 3** (RiskManager).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

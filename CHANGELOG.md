@@ -257,15 +257,34 @@ primitive d'exécution ; scanner « 0 ordre » **inchangé**. Commit **local** s
 - `src/Experts/APEX/APEX.mq5` (modifié) : `OnInit` enchaîne config `Validate` puis `SpecGuard.Run` ; specs
   incohérentes ⇒ journal + `INIT_FAILED` (`ST_BLOCKED_SPECS`). `OnTick` reste **inerte**.
 - `src/Include/APEX/Types.mqh` (modifié) : `APEX_VERSION` → `0.2.0-lot2`.
-- **Décision signalée** : `ResolveSymbol` s'appuie sur `SymbolExist` (et non sur l'échec de `SymbolSelect`)
-  car `SymbolSelect` renvoie `false` dans le Strategy Tester pour un symbole valide — suivre §5.2 à la lettre
-  casserait la porte de validation testeur (§13). Correctif de robustesse, pas de changement stratégique.
+- **Résolution du symbole (commit initial `a69f107`)** : `ResolveSymbol` s'appuyait sur `SymbolExist` +
+  `SymbolSelect` best-effort. **Revu au Lot 2-revue (entrée suivante)** : retour au comportement littéral du plan §5.2.
 - **Commission** : `SpecGuard` ne calcule aucun coût ; `InpCommissionPerLotPerSide = -1` reste **UNAVAILABLE**
   (jamais assimilé à 0).
 - **Contrôles** : compilation MetaEditor **0/0** ; scan « 0 ordre » (bash + PowerShell, worktree + staged)
   **propre** (5 sources) ; hook pré-commit **bloquant** ; **31/31** tests (30 logique pure `Validate`/
   `VolMaxGrid` : baseline + 21 incohérences bloquées + 5 valides-limites + 3 grille ; **+1 intégration**
   lecture dynamique réelle EURUSDc via Strategy Tester ⇒ `ST_READY`).
+
+#### APEX v0.2 — Lot 2 (revue ChatGPT) : finitude + robustesse lecture compte + §5.2 confirmée — 2026-12-06
+Corrections ciblées demandées à la revue du commit `a69f107` (périmètre Lot 2 inchangé ; 0 ordre ; scanner
+& valeurs par défaut inchangés).
+- **Finitude stricte** : `Validate` ajoute `MathIsValidNumber()` sur `point`, `tickSize`, `tickValue`,
+  `contractSize`, `volMin`, `volMax`, `volStep`, `volMaxGrid` (le test `value > 0` seul **ne rejette pas**
+  `+inf`). Le résultat de `VolMaxGrid()` est ainsi contrôlé fini.
+- **`ReadAccountSpecs` durci** : `ResetLastError()` avant lectures + contrôle `GetLastError()` ⇒ une lecture
+  en échec n'est plus présumée valide ; les **valeurs** restent validées par `Validate` **avant tout usage**.
+  `marginMode` : **lu & journalisé**, **non bloquant** (le PLAN n'impose aucune contrainte — aucune contrainte
+  stratégique ajoutée).
+- **Résolution §5.2 — retour au littéral du plan** : `SymbolSelect(…, true)` ; échec ⇒ `BLOCKED_SPECS`.
+  **Preuve reproductible (Strategy Tester)** : en barres/prix d'ouverture (env. valide) `SymbolExist=true`,
+  `SymbolSelect=true (err=0)`, `SymbolInfo*` lisible ⇒ `Run` ⇒ `ST_READY`. En « calculs mathématiques »
+  `SymbolExist=true` mais `SymbolSelect=false (4305)` **ET** `SymbolInfo*=false (4301)` : le symbole n'y est
+  pas chargé (lectures impossibles) ⇒ bloquer est **correct**. L'adaptation `SymbolExist` du commit `a69f107`
+  **n'était donc pas justifiée** (l'échec de `SymbolSelect` coïncide avec l'échec des lectures) ⇒ **revert**.
+- **Tests** : **41/41** (ajout de 8 cas `+inf` ⇒ bloqués, `equite_+inf` ⇒ bloqué, `VMG_fini`, + bloc de
+  preuve `SymbolExist`/`SymbolSelect`/`SymbolInfo*` en 2 modèles). Compil **0/0** ; scan bash+PowerShell
+  (worktree+staged) propre (5 sources) ; hook bloquant.
 
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
