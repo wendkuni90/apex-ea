@@ -299,6 +299,22 @@ par défaut et formules inchangés ; aucun Lot 3).
   conditionnel (« lecture SymbolInfo* IMPOSSIBLE (symbole non chargé) » quand la lecture échoue).
 - Compil **0/0** ; scan bash+PowerShell (worktree+staged) propre (5 sources) ; hook pré-commit exécuté.
 
+#### Garde-fou « 0 ordre » — parité de la règle `Order*()` (option A, autorisée par ChatGPT) — 2026-12-06
+Défaut révélé au Lot 3 : la règle « `Order*` hors liste blanche » différait entre scanners — bash = **appels**
+`Order…(` ; PowerShell = **tout jeton** `Order…`, même sans parenthèse et en sous-chaîne (`ENUM_ORDER_TYPE`,
+`ORDER_TYPE_BUY`). Le PowerShell refusait donc l'appel licite `OrderCalcProfit(ORDER_TYPE_BUY, …)` alors que le
+hook (bash) l'acceptait.
+- **Correctif** : les deux scanners détectent désormais les **appels de fonction** `\bOrder[A-Za-z0-9_]+\s*\(`
+  (limite de mot, expressions alignées). **Liste blanche inchangée** (`OrderCalcProfit`, `OrderCalcMargin`) ;
+  **liste noire et autres règles inchangées**.
+- **Banc de parité** (dépôt git temporaire, vrais scanners + vrai hook ; worktree **et** staged) : **28/28** —
+  `ENUM_ORDER_TYPE`/`ORDER_TYPE_BUY`/`ORDER_TYPE_SELL`/`OrderCalcProfit(`/`OrderCalcMargin(` acceptés ;
+  `OrderSend(`, `OrderSend (`, `OrderGetTicket(`, `OrderSelect(`, `OrderSendAsync(`, `CTrade`, `CExpertTrade`,
+  `MqlTrade*`, `TRADE_ACTION_DEAL`, `#include <Trade/…>`, `#import` refusés ; résultats identiques bash ↔ PowerShell ;
+  hook : commit propre accepté, commit interdit refusé. Avant correctif : **19/28** (parité rompue).
+- Conséquence assumée de la limite de mot : un identifiant **utilisateur** contenant `Order` en milieu de nom
+  (`ApexOrderGetX(`) n'est plus signalé ; les fonctions MQL5 `Order*` (toujours en début de mot) restent détectées.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

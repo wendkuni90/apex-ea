@@ -112,7 +112,10 @@ scan_one() {
     done <<< "$out"
   fi
 
-  out="$(grep -oiE 'Order[A-Za-z0-9_]+[[:space:]]*\(' "$f")"; rc=$?
+  # Regle Order*() : APPELS de fonction uniquement (`Order...(`), avec limite de
+  # mot \b (parite stricte avec check_no_trading.ps1). Les identifiants non
+  # appeles (ENUM_ORDER_TYPE, ORDER_TYPE_BUY...) ne sont pas des appels.
+  out="$(grep -oiE '\bOrder[A-Za-z0-9_]+[[:space:]]*\(' "$f")"; rc=$?
   if [ "$rc" -ge 2 ]; then echo "[scan] ECHEC: lecture KO: $rel" >&2; READERR=1; return; fi
   if [ "$rc" -eq 0 ]; then
     while IFS= read -r c; do

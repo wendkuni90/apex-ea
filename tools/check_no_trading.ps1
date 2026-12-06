@@ -108,9 +108,13 @@ function Scan-One([string]$rel, [string[]]$lines) {
       if (-not (Test-Include $rel $tgt))          { $violations.Add("  INCLUDE interdit | $rel : ligne $ln -> `"$tgt`"") }
     }
     elseif ($line -imatch '^\s*#include')         { $violations.Add("  INCLUDE malforme | $rel : ligne $ln -> $line") }
-    foreach ($m in ([regex]::Matches($line, 'Order[A-Za-z0-9_]+', 'IgnoreCase'))) {
-      $tok = $m.Value.ToLower()
-      if ($WHITELIST -notcontains $tok)           { $violations.Add("  ORDER*() hors WL | $rel : ligne $ln : $($m.Value)") }
+    # Regle Order*() : APPELS de fonction uniquement (`Order...(`), avec limite de
+    # mot \b (parite stricte avec check_no_trading.sh). Les identifiants non
+    # appeles (ENUM_ORDER_TYPE, ORDER_TYPE_BUY...) ne sont pas des appels.
+    foreach ($m in ([regex]::Matches($line, '\b(Order[A-Za-z0-9_]+)\s*\(', 'IgnoreCase'))) {
+      $name = $m.Groups[1].Value
+      $tok  = $name.ToLower()
+      if ($WHITELIST -notcontains $tok)           { $violations.Add("  ORDER*() hors WL | $rel : ligne $ln : $name") }
     }
   }
 }

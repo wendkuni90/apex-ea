@@ -355,6 +355,15 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   (positif, `ST_READY`, 45/45) et **scénario 2 calculs mathématiques** (preuve négative, `ST_BLOCKED_SPECS`
   compté comme réussite, 2/2) ; libellé de preuve rendu conditionnel au résultat réel de la lecture. · ✅
 
+## 2026-12-06 — Garde-fou « 0 ordre » : parité de la règle `Order*()` (option A, ChatGPT)
+- **Règle alignée** dans bash et PowerShell : seuls les **appels** `\bOrder…\s*(` hors liste blanche sont
+  refusés. · justification : `OrderCalcProfit`/`OrderCalcMargin` (liste blanche, PLAN §8) exigent les enums
+  `ENUM_ORDER_TYPE`/`ORDER_TYPE_BUY`/`ORDER_TYPE_SELL`, refusés à tort par le seul PowerShell ; le hook (bash)
+  ne voyait pas ce désaccord. Interdit de contourner dans le code (pas d'entiers à la place des enums). · ✅
+- **Inchangés** : liste blanche, liste noire, `#include`/`#import`, fail-closed, cohérence index/working tree. · ✅
+- **Preuve** : banc de parité 28/28 (worktree + staged + hook réel) ; 19/28 avant correctif. Commit **distinct**
+  du Lot 3. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
