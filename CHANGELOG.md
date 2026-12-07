@@ -334,11 +334,27 @@ modifié (`APEX.mq5`, `Types.mqh`, `Configuration.mqh`, `SpecGuard.mqh` inchang�
   + équité réelle 0 ⇒ refus ; recalcul, plafond, marge, §8.4, coûts, convention commission, NaN/±Inf, retours
   MT5 invalides, grille de volume). Compil **0/0** ; scans bash+PowerShell (worktree+staged) propres (6 sources).
 
+#### APEX v0.2 — Lot 4 : `MarketAnalyzer` (structure & volatilité, journal seul) — 2026-12-07
+Autorisé par ChatGPT avec les arbitrages Q1–Q6. Fichiers : `src/Include/APEX/MarketAnalyzer.mqh` (nouveau) et
+branchement minimal de `src/Experts/APEX/APEX.mq5` (Q6 a). Aucun autre module modifié ; 0 ordre ; aucun signal.
+- **PLAN §6** : structure HAUSSIER/BAISSIER/LATERAL/TRANSITION (priorités 2→4), canal LATERAL `EMA20_M5[i]`,
+  `w = InpRangeChannelATR × ATR_M5[1]`, `i ∈ [1,N]` (Q2) ; désaccord M15/M5 (Q1) ; volatilité
+  `atrRatio = ATR_M1[1] / SMA(série ATR, InpVol_ATR_MA_Period)` ⇒ FAIBLE/NORMALE/ELEVEE/EXTREME (EXTREME
+  laisse la structure classée).
+- **PLAN §5.4** : `barsRequis` (3 formules littérales) + `Bars(M5) ≥ reqEMA(Mid) + N` (Q3) ⇒ `DATA_INSUFFISANTE` ;
+  copie incomplète ou valeur non finie ⇒ `DATA_INVALIDE` ; `ATR_M5[1]`, `ATR_M1[1]`, `MM(ATR)_M1[1]` > 0.
+- TF lus dans le snapshot (Q4) ; pas de module `MarketData`, uniquement les 9 handles du §6 (Q5) ; fournisseur
+  injecté `IApexMarketData` (production `CApexMt5MarketData`). Aucune lecture à l'index 0.
+- **`APEX.mq5`** : `Init` dans `OnInit`, classification + journal à chaque nouvelle bougie M1 dans `OnTick`,
+  `Release` dans `OnDeinit`.
+- **Tests : 143/143** (harnais hors dépôt : logique pure, fournisseur simulé, intégration testeur EURUSDc
+  2 754 bougies avec recalcul indépendant ATR/MM/containment, 0 transaction) ; deux exécutions identiques.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  **Lots 1 (Configuration) et 2 (SpecGuard) validés/clos** (poussés) ; correctif de parité du garde-fou puis
-  **Lot 3 (RiskManager) livré** (commits locaux, non poussés), en attente de la revue ChatGPT avant le Lot 4.
+  **Lots 1 (Configuration), 2 (SpecGuard) et 3 (RiskManager) validés/clos** (poussés) ;
+  **Lot 4 (MarketAnalyzer) livré** (commit local, non poussé), en attente de la revue ChatGPT.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

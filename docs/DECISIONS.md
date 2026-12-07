@@ -381,13 +381,29 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Observation testeur** : en dépôt USC, `OrderCalcProfit` applique `TICK_VALUE_LOSS = 1,02` et arrondit au
   centime ; en dépôt USD, l'arrondi au cent sous-estime le risque à `volMin` ⇒ tests du risque en **USC**. · ℹ️
 
+## 2026-12-07 — Lot 4 : MarketAnalyzer (autorisé par ChatGPT) + arbitrages Q1–Q6
+- **Q1 désaccord M15/M5** : désaccord ⇔ au moins un TF aligné et alignements différents ; deux TF neutres ⇒ pas
+  de désaccord (LATERAL possible). Conséquence littérale : même alignement mais ADX < TrendMin ⇒ LATERAL possible. · ✅
+- **Q2 canal** : §6 prévaut — `EMA20_M5[i]`, `w` constant sur `ATR_M5[1]`, `i ∈ [1,N]`. · ✅
+- **Q3 historique** : `Bars(M5) ≥ reqEMA(Mid) + N` ⇒ sinon `DATA_INSUFFISANTE` ; formules §5.4 inchangées ;
+  copie incomplète ⇒ `DATA_INVALIDE` (§5.4). · ✅
+- **Q4 TF** : valeurs du snapshot (`InpTF_*`), sans nouvelle validation ; combinaisons non standard non validées. · ✅
+- **Q5** : pas de module `MarketData` ; seuls les handles du §6 (aucun handle du Lot 5). · ✅
+- **Q6 (a)** : branchement minimal `APEX.mq5` (init / classification + journal / libération). · ✅
+- **Indicateurs MT5 (à confirmer)** : ADX = `iADXWilder` (« Wilder », §5.6) ; ATR = `iATR` (nommé au §6), qui
+  est une **SMA du true range**, pas un lissage de Wilder comme l'indique le tableau §5.6 (recalcul
+  indépendant : écart ≤ 3e-13). · ❓
+- **Données invalides** : `MarketState.data ≠ DATA_OK` ⇒ structure/volatilité non calculées, valeurs de repli
+  `TRANSITION`/`EXTREME` (jamais exploitables), journal `NA`. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Lots 0, 1, 2 validés/clos (poussés)** ; correctif de parité du garde-fou + **Lot 3 (RiskManager) livré**
-  (commits locaux, non poussés). Prochaine porte : **revue ChatGPT du Lot 3**, puis autorisation du Lot 4.
+- Choix MT5 pour l'ATR (`iATR` = SMA du TR, ou ATR de Wilder) — à confirmer.
+- **→ Lots 0 à 3 validés/clos (poussés)** ; **Lot 4 (MarketAnalyzer) livré** (commit local, non poussé).
+  Prochaine porte : **revue ChatGPT du Lot 4**.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

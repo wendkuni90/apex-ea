@@ -1,17 +1,17 @@
 //+------------------------------------------------------------------+
 //|                                                         APEX.mq5  |
-//|               Project APEX v0.2 - Lot 2 (SpecGuard + Validate)    |
+//|          Project APEX v0.2 - Lot 4 (MarketAnalyzer, journal seul) |
 //|                                                                   |
 //|  ANALYSE SEULE - 0 ORDRE.                                         |
 //|  Aucune primitive d'execution de trading n'est implementee.       |
-//|  OnTick() ne fait rien : ni lecture d'indicateur, ni signal,      |
-//|  ni dimensionnement, ni ordre. OnInit enchaine : configuration     |
-//|  (Lot 1) puis SpecGuard (Lot 2, lecture dynamique + coherence des  |
-//|  specs symbole/compte -> BLOCKED_SPECS). Les modules d'analyse     |
-//|  arriveront dans les lots suivants, apres validation explicite.   |
+//|  OnInit enchaine : configuration (Lot 1), SpecGuard (Lot 2), puis |
+//|  initialisation du MarketAnalyzer (Lot 4). OnTick : classification|
+//|  structure/volatilite a chaque nouvelle bougie M1, JOURNAL        |
+//|  UNIQUEMENT (aucun signal, aucun dimensionnement, aucun ordre).   |
+//|  OnDeinit : liberation des handles d'indicateurs.                 |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
-#property description "APEX v0.2 - Lot 2 : SpecGuard + Validate. Analyse seule, 0 ordre."
+#property description "APEX v0.2 - Lot 4 : MarketAnalyzer (journal seul). Analyse seule, 0 ordre."
 // Version du projet : voir APEX_VERSION dans Types.mqh.
 // (#property version omis : MQL5 Market exige un majeur >= 1 ; sans objet ici.)
 
@@ -19,6 +19,7 @@
 #include "../../Include/APEX/Logger.mqh"
 #include "../../Include/APEX/Configuration.mqh"
 #include "../../Include/APEX/SpecGuard.mqh"
+#include "../../Include/APEX/MarketAnalyzer.mqh"
 
 //--- Journalisation, configuration & specs
 CApexLogger        g_logger;
@@ -27,6 +28,10 @@ SApexConfig        g_cfg;
 CApexSpecGuard     g_specGuard;
 SymbolSpecs        g_symSpecs;
 AccountSpecs       g_accSpecs;
+
+//--- Analyse de marche (Lot 4)
+CApexMt5MarketData  g_marketData;
+CApexMarketAnalyzer g_market;
 
 //--- Etat global de l'EA (PLAN v0.2 4)
 ENUM_APEX_STATE    g_state = ST_READY;
@@ -37,7 +42,7 @@ ENUM_APEX_STATE    g_state = ST_READY;
 int OnInit(void)
   {
    g_logger.SetPrefix("APEX");
-   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 2, SpecGuard + Validate).");
+   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 4, MarketAnalyzer journal seul).");
    g_logger.Info("Mode=" + EnumToString(InpMode) + "  TradingEnabled=" + (string)InpTradingEnabled);
    // Invariant v0.2 (ANALYSE SEULE - 0 ORDRE) : controle STRICT dans Validate()
    // ci-dessous (InpMode != MODE_ANALYSE_SEULE ou InpTradingEnabled => BLOCKED_CONFIG).
@@ -72,22 +77,34 @@ int OnInit(void)
       return(INIT_FAILED);
      }
    g_specGuard.LogSpecs(g_symSpecs, g_accSpecs, g_logger);
-   g_logger.Info("Specs validees -> ST_READY. Analyse seule, 0 ordre. Aucune evaluation au Lot 2.");
+   g_logger.Info("Specs validees -> ST_READY. Analyse seule, 0 ordre.");
+
+   //--- 5) MarketAnalyzer (Lot 4) : handles du PLAN 6. Echec -> DATA_INVALIDE a chaque bougie.
+   if(!g_market.Init(g_cfg, g_symSpecs.name, GetPointer(g_marketData), reason))
+      g_logger.Error("MarketAnalyzer : initialisation impossible (" + reason + ") -> DATA_INVALIDE.");
+   g_market.LogRequirements(g_logger);
    return(INIT_SUCCEEDED);
   }
 //+------------------------------------------------------------------+
-//| Tick : volontairement inerte                                      |
+//| Tick : classification a chaque nouvelle bougie M1, journal seul   |
 //+------------------------------------------------------------------+
 void OnTick(void)
   {
-   // Lot 2 : aucun traitement. Aucun ordre, meme simule.
-   // (Config + specs validees au demarrage ; aucune evaluation ici.)
+   if(g_state != ST_READY)
+      return;
+   datetime bar;
+   if(!g_market.NewEntryBar(bar))
+      return;
+   MarketState ms;
+   g_market.Classify(ms);
+   g_market.LogState(ms, g_logger);
   }
 //+------------------------------------------------------------------+
 //| Arret                                                             |
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
   {
+   g_market.Release();
    g_logger.Info("APEX - arret (reason=" + (string)reason + ").");
   }
 //+------------------------------------------------------------------+
