@@ -401,14 +401,46 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   nombre copié **et** taille du tableau = 1. · ✅
 - **Données invalides** : `MarketState.data ≠ DATA_OK` ⇒ structure/volatilité non calculées, valeurs de repli
   `TRANSITION`/`EXTREME` (jamais exploitables), journal `NA`. · ✅
+- **Lot 4 validé, poussé et clos** (`0af42d8`). · ✅
+
+## 2026-12-07 — Lot 5 : SessionFilter (autorisé par ChatGPT) + arbitrages
+- **A1(b) périmètre** : Lot 5 = **SessionFilter uniquement** ; SignalEngine (A3, A4, A5, A8, A10) reporté à une
+  proposition distincte ; RiskManager hors périmètre (A2) ; journal seul, aucun CSV (A9) ; aucune modification de
+  `APEX_VERSION` ni des composants gelés (A11). · ✅
+- **S1 heure de session** : `tDecision` = horodatage d'**ouverture** de la bougie courante `[0]` du TF d'entrée,
+  `CopyTime(symbol, tfEntry, 0, 1)` — **pas** l'heure d'arrivée du tick. `MarketState.barTime` (bougie `[1]`, la
+  dernière clôturée) n'est pas l'heure de décision. Contrôles : `barTime > 0`, copie = 1, taille = 1,
+  `tDecision > 0`, `tDecision > barTime`, `TimeToStruct` réussi, heure ∈ [0,23]. Contrat **non adaptable**. · ✅
+- **U4 (contrôle isolé, sonde hors dépôt, Model 2)** : 4 306 bougies, `tDecision` = successeur réel de `barTime`
+  dans 100 % des cas (week-end `27/11 21:58 → 29/11 22:05` et pauses quotidiennes `→ 22:05` compris) ; 34 ticks
+  arrivés 30 s après l'ouverture de la bougie (heure inchangée) ; deux exécutions identiques ; 0 transaction.
+  **Limite documentée : validé en Model 2 uniquement.** · ✅
+- **A7 base** : aucune conversion par l'offset ⇒ `sessionBasis = SERVER_RAW` dans tous les cas (même offset
+  vérifié) ; `SERVER_VERIFIED` non retenu. · ✅
+- **A6 / S2 heures invalides** : contrôle 0–23 dans `SessionFilter.Init` (Lot 1 inchangé) ; échec ⇒ `INIT_SUCCEEDED`
+  conservé, état d'erreur explicite à chaque bougie, **jamais `DANS_FENETRE`**. · ✅
+- **U2 `SESS_NON_INITIALISE`** (`DATA_INVALIDE`) : `Evaluate` sans `Init` ; `m_initCalled = true` dès l'appel
+  d'`Init`, même en échec. · ✅
+- **Priorité stricte** : non initialisé → heures invalides → horloge/symbole absent → heure illisible →
+  offset non vérifié exigé → fenêtre. Tous les champs de `SessionState` réinitialisés à chaque appel. · ✅
+- **S3** : le MarketAnalyzer n'est pas filtré par la session (comportement du Lot 4 inchangé). **S4** : une ligne
+  par nouvelle bougie M1. **S5** : heure illisible ⇒ `DATA_INVALIDE` + motif. **U3** : INFO pour les abstentions
+  attendues (`HORS_FENETRE`, `NON_VERIFIEE`), WARN pour les erreurs. · ✅
+- **S6 / U5 période d'intégration** : `FromDate=2026.11.26`, `ToDate=2026.12.02` (borne de fin **exclue**, constaté)
+  ⇒ couvre le 01/12/2026. · ✅
+- **Point de test** : conversion de l'heure via une méthode protégée `ToStruct` (production = `TimeToStruct`) pour
+  tester le contrôle « heure ∈ [0,23] », inatteignable avec `TimeToStruct` réel ; sans effet sur le contrat. · ℹ️
 
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- **→ Lots 0 à 3 validés/clos (poussés)** ; **Lot 4 (MarketAnalyzer) livré** (commit local, non poussé).
-  Prochaine porte : **revue ChatGPT du Lot 4**.
+- **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
+- **SignalEngine** : proposition technique distincte (A3 ATR, A4 source des données, A5 EMA d'ancrage, A8 ordre
+  des codes, A10 struct `Signal`).
+- **→ Lots 0 à 4 validés/clos (poussés)** ; **Lot 5 (SessionFilter) livré** (commit local, non poussé).
+  Prochaine porte : **revue ChatGPT du Lot 5**.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

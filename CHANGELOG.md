@@ -353,11 +353,31 @@ branchement minimal de `src/Experts/APEX/APEX.mq5` (Q6 a). Aucun autre module mo
   journalisé (structure/volatilité `NA`) ; `Read1` et lecture de l'heure exigent nombre copié **et** taille = 1 ;
   texte du journal extrait dans `StateText` (testable). ATR `iATR` (SMA du TR, §6) et ADX `iADXWilder` confirmés.
 
+#### APEX v0.2 — Lot 5 : `SessionFilter` (journal seul) — 2026-12-07
+Autorisé par ChatGPT (A1(b) : SessionFilter uniquement ; arbitrages S1–S6, U1–U5). Fichiers :
+`src/Include/APEX/SessionFilter.mqh` (nouveau), branchement minimal de `src/Experts/APEX/APEX.mq5`,
+`docs/CONFIGURATION.md`, `docs/DECISIONS.md`. Aucun autre module modifié ; 0 ordre ; aucun signal, aucun CSV.
+- **PLAN §5.5** : fenêtre `[start, end[` en heures entières, passage de minuit (`start > end`), `start == end` =
+  fenêtre complète ; heures **serveur brutes**, offset jamais appliqué, `sessionBasis = SERVER_RAW` partout.
+- **Heure de session (S1)** : horodatage d'**ouverture** de la bougie courante `[0]` du TF d'entrée
+  (`CopyTime(symbol, tfEntry, 0, 1)`), et non l'heure d'arrivée du tick ; lecture contrôlée a→g (`barTime > 0`,
+  copie = 1, taille = 1, `tDecision > 0`, `tDecision > barTime`, `TimeToStruct` réussi, heure ∈ [0,23]).
+- **États** : `DANS_FENETRE` (OK) / `HORS_FENETRE` (`ABST_SESSION`) / `NON_VERIFIEE` (`ABST_SESSION_UNVERIFIED`)
+  en INFO ; `HEURES_INVALIDES` (`ABST_SESSION`), `HEURE_ILLISIBLE` et `NON_INITIALISE` (`DATA_INVALIDE`) en WARN.
+  Priorité stricte ; **aucune erreur ne peut produire `DANS_FENETRE`**. Heures 0–23 contrôlées par `Init` (Lot 1
+  inchangé) ; échec d'`Init` ⇒ `INIT_SUCCEEDED` conservé + état d'erreur à chaque bougie (S2).
+- **`APEX.mq5`** : `Init` + `LogConfig` (étape 6 d'`OnInit`) ; `Evaluate` + `LogState` après le journal du
+  MarketAnalyzer, une ligne par nouvelle bougie M1 (S4). Le MarketAnalyzer n'est pas filtré par la session (S3).
+- **Tests** : 50/50 (harnais hors dépôt : 13 824 cas `InWindow` exhaustifs, contrôles a→g, priorités, `Init`,
+  aucune valeur résiduelle) ; intégration EA réel 5 configurations, 26/11→02/12/2026 (5 745 bougies) : 0 écart au
+  recalcul indépendant, `bar0` = successeur réel de `bar1` (week-end et pauses quotidiennes) ; 0 transaction ;
+  lignes « Marche | » identiques à `0af42d8` ; non-régression Lots 3 (104/104) et 4 (198/198).
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  **Lots 1 (Configuration), 2 (SpecGuard) et 3 (RiskManager) validés/clos** (poussés) ;
-  **Lot 4 (MarketAnalyzer) livré** (commit local, non poussé), en attente de la revue ChatGPT.
+  **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager) et 4 (MarketAnalyzer) validés/clos** (poussés) ;
+  **Lot 5 (SessionFilter) livré** (commit local, non poussé), en attente de la revue ChatGPT.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

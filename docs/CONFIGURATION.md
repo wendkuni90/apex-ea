@@ -145,16 +145,21 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 |---|---|---|---|
 | `InpMaxSpreadPips` | double | 1.5 | abstention si spread > seuil ; comparé au spread **en pips réels** (conversion points↔pips selon les digits). EURUSDc observé ~**0,6 pip** (flottant, 2026-12-04) |
 | `InpMaxSlippagePips` | double | 1.0 | déviation max tolérée |
-| `InpSessionStartHour` / `InpSessionEndHour` | int | **à confirmer** | fenêtre en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit |
+| `InpSessionStartHour` / `InpSessionEndHour` | int | 0 / 0 (**à confirmer**) | fenêtre `[start, end[` en **heure serveur** (0–23), **interprétées directement, sans conversion** ; `start > end` ⇒ fenêtre passant minuit ; `start == end` ⇒ fenêtre **complète** (défaut 0/0 = 00h–24h) ; heure hors 0–23 ⇒ échec de `SessionFilter.Init` et état `HEURES_INVALIDES` (`ABST_SESSION`) à chaque bougie (Lot 5) |
 | `InpServerGmtOffsetHours` | int | 0 (**+00:00 confirmé à la seconde, 2026-12-04**) | serveur Exness en **UTC** ; information de **correspondance** serveur↔UTC, **jamais appliquée comme conversion** des heures configurées |
 | `InpServerGmtOffsetVerified` | bool | **true** (saison en cours ; **DST à re-vérifier**) | confirmé par 2 relevés (07:55:10 serveur = 07:55:10 UTC) ; re-contrôle requis après un changement saisonnier |
 | `InpRequireVerifiedSession` | bool | false | si `true` et offset non vérifié ⇒ **abstention totale** `ABST_SESSION_UNVERIFIED` ; v0.2 : `false` (fenêtre serveur brute, statut journalisé) |
 | `InpUseNewsFilter` | bool | false | activé en version ultérieure (source CSV) |
 
-> **Session (R6, §5.5 du plan) :** base de référence = **heure serveur** (`TimeTradeServer`). La
-> correspondance serveur→GMT et l'éventuel **DST** dépendent du broker : tant que l'offset n'est pas
-> **vérifié empiriquement**, chaque décision de session est journalisée avec `offsetVerified=false` et
-> `sessionBasis=SERVER_RAW`. Ne pas présumer le fuseau Exness.
+> **Session (R6, §5.5 du plan ; base horaire précisée au Lot 5, arbitrage S1) :** l'heure de session est
+> l'**horodatage d'ouverture de la bougie courante `[0]` du TF d'entrée** (`CopyTime(symbol, InpTF_Entry, 0, 1)`),
+> en **heure serveur brute** — et non l'heure d'arrivée du tick qui déclenche `OnTick()` (ni `TimeTradeServer`).
+> Lecture contrôlée : copie = 1, taille = 1, `tDecision > 0`, `barTime > 0` et `tDecision > barTime` (bougie
+> précédente), `TimeToStruct` réussi, heure ∈ [0,23] ; sinon `HEURE_ILLISIBLE` (`DATA_INVALIDE`). Aucune
+> conversion par l'offset : `sessionBasis=SERVER_RAW` **dans tous les cas** ; `offsetVerified` est journalisé tel
+> quel. La correspondance serveur→GMT et l'éventuel **DST** dépendent du broker : ne pas présumer le fuseau Exness.
+> Comportement vérifié en Strategy Tester **Model 2 uniquement** (contrôle U4) ; non prouvé par exécution en
+> ticks réels ni en réel. Au Lot 5, le filtre **journalise seulement** (une ligne par nouvelle bougie M1).
 
 ## Gestion des positions
 | Paramètre | Type | Défaut |

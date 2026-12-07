@@ -1,17 +1,18 @@
 //+------------------------------------------------------------------+
 //|                                                         APEX.mq5  |
-//|          Project APEX v0.2 - Lot 4 (MarketAnalyzer, journal seul) |
+//|          Project APEX v0.2 - Lot 5 (SessionFilter, journal seul)  |
 //|                                                                   |
 //|  ANALYSE SEULE - 0 ORDRE.                                         |
 //|  Aucune primitive d'execution de trading n'est implementee.       |
-//|  OnInit enchaine : configuration (Lot 1), SpecGuard (Lot 2), puis |
-//|  initialisation du MarketAnalyzer (Lot 4). OnTick : classification|
-//|  structure/volatilite a chaque nouvelle bougie M1, JOURNAL        |
-//|  UNIQUEMENT (aucun signal, aucun dimensionnement, aucun ordre).   |
+//|  OnInit enchaine : configuration (Lot 1), SpecGuard (Lot 2),      |
+//|  MarketAnalyzer (Lot 4), puis SessionFilter (Lot 5). OnTick :     |
+//|  classification structure/volatilite puis etat de session a       |
+//|  chaque nouvelle bougie M1, JOURNAL UNIQUEMENT (aucun signal,     |
+//|  aucun dimensionnement, aucun ordre).                             |
 //|  OnDeinit : liberation des handles d'indicateurs.                 |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
-#property description "APEX v0.2 - Lot 4 : MarketAnalyzer (journal seul). Analyse seule, 0 ordre."
+#property description "APEX v0.2 - Lot 5 : SessionFilter (journal seul). Analyse seule, 0 ordre."
 // Version du projet : voir APEX_VERSION dans Types.mqh.
 // (#property version omis : MQL5 Market exige un majeur >= 1 ; sans objet ici.)
 
@@ -20,6 +21,7 @@
 #include "../../Include/APEX/Configuration.mqh"
 #include "../../Include/APEX/SpecGuard.mqh"
 #include "../../Include/APEX/MarketAnalyzer.mqh"
+#include "../../Include/APEX/SessionFilter.mqh"
 
 //--- Journalisation, configuration & specs
 CApexLogger        g_logger;
@@ -33,6 +35,10 @@ AccountSpecs       g_accSpecs;
 CApexMt5MarketData  g_marketData;
 CApexMarketAnalyzer g_market;
 
+//--- Filtre de session (Lot 5)
+CApexMt5SessionClock g_sessionClock;
+CApexSessionFilter   g_session;
+
 //--- Etat global de l'EA (PLAN v0.2 4)
 ENUM_APEX_STATE    g_state = ST_READY;
 
@@ -42,7 +48,7 @@ ENUM_APEX_STATE    g_state = ST_READY;
 int OnInit(void)
   {
    g_logger.SetPrefix("APEX");
-   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 4, MarketAnalyzer journal seul).");
+   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 5, SessionFilter journal seul).");
    g_logger.Info("Mode=" + EnumToString(InpMode) + "  TradingEnabled=" + (string)InpTradingEnabled);
    // Invariant v0.2 (ANALYSE SEULE - 0 ORDRE) : controle STRICT dans Validate()
    // ci-dessous (InpMode != MODE_ANALYSE_SEULE ou InpTradingEnabled => BLOCKED_CONFIG).
@@ -83,6 +89,11 @@ int OnInit(void)
    if(!g_market.Init(g_cfg, g_symSpecs.name, GetPointer(g_marketData), reason))
       g_logger.Error("MarketAnalyzer : initialisation impossible (" + reason + ") -> DATA_INVALIDE.");
    g_market.LogRequirements(g_logger);
+
+   //--- 6) SessionFilter (Lot 5) : echec -> etat d'erreur a chaque bougie, jamais DANS_FENETRE.
+   if(!g_session.Init(g_cfg, g_symSpecs.name, GetPointer(g_sessionClock), reason))
+      g_logger.Error("SessionFilter : initialisation impossible (" + reason + ").");
+   g_session.LogConfig(g_logger);
    return(INIT_SUCCEEDED);
   }
 //+------------------------------------------------------------------+
@@ -98,6 +109,9 @@ void OnTick(void)
    MarketState ms;
    g_market.Classify(ms);
    g_market.LogState(ms, g_logger);
+   SessionState ss;
+   g_session.Evaluate(bar, ss);
+   g_session.LogState(ss, g_logger);
   }
 //+------------------------------------------------------------------+
 //| Arret                                                             |
