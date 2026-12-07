@@ -349,6 +349,9 @@ branchement minimal de `src/Experts/APEX/APEX.mq5` (Q6 a). Aucun autre module mo
   `Release` dans `OnDeinit`.
 - **Tests : 143/143** (harnais hors dépôt : logique pure, fournisseur simulé, intégration testeur EURUSDc
   2 754 bougies avec recalcul indépendant ATR/MM/containment, 0 transaction) ; deux exécutions identiques.
+- **Revue ChatGPT (C1–C3)** : nouvelle bougie détectée même si les handles sont indisponibles ⇒ `DATA_INVALIDE`
+  journalisé (structure/volatilité `NA`) ; `Read1` et lecture de l'heure exigent nombre copié **et** taille = 1 ;
+  texte du journal extrait dans `StateText` (testable). ATR `iATR` (SMA du TR, §6) et ADX `iADXWilder` confirmés.
 
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation

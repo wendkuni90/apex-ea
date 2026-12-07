@@ -129,6 +129,8 @@ private:
    void              ResetState(MarketState &st) const;
    ENUM_APEX_DATA    Fail(MarketState &st, const ENUM_APEX_DATA code, const string motif) const;
    bool              Read1(const int handle, double &v);
+   bool              CanRead(void) const;
+   bool              ReadBarTime(datetime &barTime);
    bool              AllFinite(const double &a[]) const;
 
 public:
@@ -165,6 +167,7 @@ public:
    string            VolText(const ENUM_APEX_VOL v) const;
    string            DataText(const ENUM_APEX_DATA d) const;
    void              LogRequirements(CApexLogger &log);
+   string            StateText(const MarketState &st) const;
    void              LogState(const MarketState &st, CApexLogger &log) const;
   };
 
@@ -384,18 +387,32 @@ void CApexMarketAnalyzer::Release(void)
    m_ready  = false;
   }
 
-//--- Nouvelle bougie du TF d'entree, detectee sur l'heure de la bougie [1]
+//--- Fournisseur et symbole disponibles (independant des handles : C1)
+bool CApexMarketAnalyzer::CanRead(void) const
+  {
+   return (CheckPointer(m_md) != POINTER_INVALID && m_symbol != "");
+  }
+//--- Heure de la bougie [1] du TF d'entree : nombre copie ET taille == 1 (C3)
+bool CApexMarketAnalyzer::ReadBarTime(datetime &barTime)
+  {
+   datetime t[];
+   if(m_md.CopyTimes(m_symbol, m_cfg.tfEntry, 1, 1, t) != 1 || ArraySize(t) != 1) return false;
+   barTime = t[0];
+   return true;
+  }
+//--- Nouvelle bougie du TF d'entree, detectee meme si les handles sont indisponibles (C1)
 bool CApexMarketAnalyzer::NewEntryBar(datetime &barTime)
   {
-   if(!m_ready) return false;
-   datetime t[];
-   if(m_md.CopyTimes(m_symbol, m_cfg.tfEntry, 1, 1, t) != 1) return false;
-   if(t[0] == m_lastBar) return false;
-   m_lastBar = t[0];
-   barTime   = t[0];
+   if(!CanRead()) return false;
+   datetime t;
+   if(!ReadBarTime(t)) return false;
+   if(t == m_lastBar) return false;
+   m_lastBar = t;
+   barTime   = t;
    return true;
   }
 
+//--- Copie d'une valeur [1] : nombre copie ET taille == 1 (C2)
 bool CApexMarketAnalyzer::Read1(const int handle, double &v)
   {
    double b[];
@@ -411,13 +428,15 @@ bool CApexMarketAnalyzer::Read1(const int handle, double &v)
 ENUM_APEX_DATA CApexMarketAnalyzer::Classify(MarketState &st)
   {
    ResetState(st);
-   if(!m_ready)
-      return Fail(st, DATA_INVALIDE, "analyseur non initialise");
+   if(!CanRead())
+      return Fail(st, DATA_INVALIDE, "analyseur non initialise (fournisseur ou symbole absent)");
 
-   datetime t[];
-   if(m_md.CopyTimes(m_symbol, m_cfg.tfEntry, 1, 1, t) != 1 || ArraySize(t) != 1)
+   datetime bt;
+   if(!ReadBarTime(bt))
       return Fail(st, DATA_INVALIDE, "heure de bougie illisible");
-   st.barTime = t[0];
+   st.barTime = bt;
+   if(!m_ready)
+      return Fail(st, DATA_INVALIDE, "handles indicateurs indisponibles (echec d'initialisation)");
 
    int rCtx, rTr, rEn;
    BarsRequired(m_cfg, rCtx, rTr, rEn);
@@ -437,7 +456,7 @@ ENUM_APEX_DATA CApexMarketAnalyzer::Classify(MarketState &st)
    int n  = m_cfg.structLookbackBars;
    int ma = m_cfg.volATRMAPeriod;
    MarketInputs in;
-   in.barTime = t[0];
+   in.barTime = bt;
    if(!Read1(m_hEmaCtx[0], in.emaCtxFast) || !Read1(m_hEmaCtx[1], in.emaCtxMid) ||
       !Read1(m_hEmaCtx[2], in.emaCtxSlow) || !Read1(m_hEmaTr[0], in.emaTrFast) ||
       !Read1(m_hEmaTr[2], in.emaTrSlow)   || !Read1(m_hAdx, in.adxCtx) ||
@@ -503,23 +522,28 @@ void CApexMarketAnalyzer::LogRequirements(CApexLogger &log)
             " handles=" + (m_ready ? "OK" : "INDISPONIBLES"));
   }
 
-void CApexMarketAnalyzer::LogState(const MarketState &st, CApexLogger &log) const
+string CApexMarketAnalyzer::StateText(const MarketState &st) const
   {
    string head = "Marche | bar=" + TimeToString(st.barTime, TIME_DATE | TIME_MINUTES) + " | ";
    if(st.data != DATA_OK)
-     {
-      log.Warn(head + DataText(st.data) + " : " + st.motif + " | structure=NA volatilite=NA");
-      return;
-     }
-   log.Info(head + "structure=" + StructText(st.structure) +
-            " alignCtx=" + (string)st.alignCtx + " alignTendance=" + (string)st.alignTrend +
-            " adx=" + DoubleToString(st.adxM15, 2) +
-            " containment=" + DoubleToString(st.containment, 3) +
-            " w=" + DoubleToString(st.halfWidth, 6) +
-            " | volatilite=" + VolText(st.volatility) +
-            " atr=" + DoubleToString(st.atrM1, 6) + " mm=" + DoubleToString(st.atrMaM1, 6) +
-            " ratio=" + DoubleToString(st.atrRatioM1, 3) +
-            (st.volatility == VOL_EXTREME ? " (EXTREME : emission interdite, structure classee)" : ""));
+      return head + DataText(st.data) + " : " + st.motif + " | structure=NA volatilite=NA";
+   return head + "structure=" + StructText(st.structure) +
+          " alignCtx=" + (string)st.alignCtx + " alignTendance=" + (string)st.alignTrend +
+          " adx=" + DoubleToString(st.adxM15, 2) +
+          " containment=" + DoubleToString(st.containment, 3) +
+          " w=" + DoubleToString(st.halfWidth, 6) +
+          " | volatilite=" + VolText(st.volatility) +
+          " atr=" + DoubleToString(st.atrM1, 6) + " mm=" + DoubleToString(st.atrMaM1, 6) +
+          " ratio=" + DoubleToString(st.atrRatioM1, 3) +
+          (st.volatility == VOL_EXTREME ? " (EXTREME : emission interdite, structure classee)" : "");
+  }
+
+void CApexMarketAnalyzer::LogState(const MarketState &st, CApexLogger &log) const
+  {
+   if(st.data != DATA_OK)
+      log.Warn(StateText(st));
+   else
+      log.Info(StateText(st));
   }
 
 #endif // APEX_MARKETANALYZER_MQH

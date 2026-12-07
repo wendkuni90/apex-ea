@@ -390,9 +390,15 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Q4 TF** : valeurs du snapshot (`InpTF_*`), sans nouvelle validation ; combinaisons non standard non validées. · ✅
 - **Q5** : pas de module `MarketData` ; seuls les handles du §6 (aucun handle du Lot 5). · ✅
 - **Q6 (a)** : branchement minimal `APEX.mq5` (init / classification + journal / libération). · ✅
-- **Indicateurs MT5 (à confirmer)** : ADX = `iADXWilder` (« Wilder », §5.6) ; ATR = `iATR` (nommé au §6), qui
-  est une **SMA du true range**, pas un lissage de Wilder comme l'indique le tableau §5.6 (recalcul
-  indépendant : écart ≤ 3e-13). · ❓
+- **ATR — contradiction §5.6 / §6 résolue (revue ChatGPT du Lot 4)** : le tableau §5.6 indique « Wilder », le §6
+  nomme le handle `iATR`. **Décision : `iATR` conservé (§6 prévaut).** Dans MT5, `iATR` est une **SMA du true
+  range** (non lissée à la Wilder) : confirmé par recalcul indépendant sur 2 754 bougies M1 (écart relatif
+  ≤ 3e-13). Périodes, formules et seuils inchangés ; s'applique aussi à l'ATR des lots suivants. · ✅
+- **ADX** : `iADXWilder` conservé (« Wilder », §5.6), confirmé par ChatGPT. · ✅
+- **Corrections de revue (C1–C3)** : la détection de nouvelle bougie ne dépend plus des handles (fournisseur et
+  symbole suffisent) ⇒ après un échec d'initialisation, chaque bougie est journalisée `DATA_INVALIDE`, structure
+  et volatilité `NA` (l'échec n'est plus silencieux) ; copies d'une valeur et de l'heure acceptées seulement si
+  nombre copié **et** taille du tableau = 1. · ✅
 - **Données invalides** : `MarketState.data ≠ DATA_OK` ⇒ structure/volatilité non calculées, valeurs de repli
   `TRANSITION`/`EXTREME` (jamais exploitables), journal `NA`. · ✅
 
@@ -401,7 +407,6 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
-- Choix MT5 pour l'ATR (`iATR` = SMA du TR, ou ATR de Wilder) — à confirmer.
 - **→ Lots 0 à 3 validés/clos (poussés)** ; **Lot 4 (MarketAnalyzer) livré** (commit local, non poussé).
   Prochaine porte : **revue ChatGPT du Lot 4**.
 
