@@ -390,13 +390,15 @@ Contrat Lot 6 **v3.5 rév. 4 approuvé** (SHA-256 `55b04603…a152df`), plan d'i
   cohérent ; U19/U20 contre la référence Python v4 gelée : **882 valeurs, 0 écart** (bit à bit). Intégration EA
   26/11→02/12/2026 (5 745 bougies, 6 configurations) : 0 transaction, lignes « Marche » et « Session » identiques à
   `141f745`, recalcul indépendant **2 440 évaluations, 0 écart** (RSI de Wilder, fractales, SL/TP/score/code).
-- **Non validable seul** : U18 (EA autonome, autorisation distincte) reste **ouvert** ⇒ U19c7+ NON STATUÉ (§14.4-2/3).
+- **Validé le 2026-12-11** (Eliel) : amendement documentaire r4a approuvé (SHA-256 `705531af…`) ; U18 satisfait en
+  build 6380 (FTZ/DAZ off) ⇒ U19c7+ satisfait ; tests R déterministes (deux exécutions identiques) ; arbitrage
+  du §15 (liste limitée aux fonctions d'accès au marché, au terminal et aux opérations) ; 8/8 critères du §14.4.
 
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
-  **Lot 6 (SignalEngine) livré** (commit local, non poussé), en attente de la revue ChatGPT et d'U18.
+  **Lot 6 (SignalEngine) validé** le 2026-12-11.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

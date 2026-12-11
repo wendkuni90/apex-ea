@@ -460,8 +460,25 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   intégration I1–I7 (période 26/11→02/12/2026, 5 745 bougies) : 0 transaction, non-régression « Marche »/« Session »,
   session 8–17 et offset non vérifié conformes, `scoreMin` 0/100 ne modifie que EMIS/ABST_SCORE ; tests R : RSI de
   Wilder contre `iRSI` (écart max 3.6e-14), fractales et états, 2 440 recalculs sans écart. · ✅
-- **U18 ouvert** (EA autonome, autorisation distincte) ⇒ applicabilité d'U19c7+ **NON STATUÉE** ⇒ Lot 6 **non
-  validable** à ce stade (§14.4-2, §14.4-3, règle C-U19c7). · ⏳
+- *(état au commit `3a5c1c5`, levé depuis)* U18 ouvert ⇒ applicabilité d'U19c7+ non statuée ⇒ Lot 6 non
+  validable à ce stade. · ℹ️
+
+## 2026-12-11 — Lot 6 : clôture et validation
+- **Amendement r4a** (documentaire, approuvé par Eliel) : contrat `APEX_Lot6_Contrat_v3.5r4a.md`, SHA-256
+  `705531af3fcacc07077ee58b90cefee1d7f506fbae8e88f3740953326bda74ed` (archive hors dépôt). Il **ratifie** le champ
+  `SignalResult.calcCauses`, la signature de `Numerators(...)`, la table des 19 codes pour `calc=`, les motifs ASCII
+  et les causes « sous-score non calculable » / « score non fini ». Les notes d'interprétation ci-dessus ne sont
+  plus des écarts. · ✅
+- **U18 SATISFAIT** (EA autonome, build 6380) : FTZ off, DAZ off, cohérent (S5A-R16) ⇒ C-U19c7 **applicable**,
+  U19c7+ **satisfait**. Les clauses liées au build (§13.3, §14.4-3) n'imposent pas de rejouer le reste. · ✅
+- **Déterminisme des tests R** : deux exécutions en build 6380 identiques octet pour octet (et identiques à
+  l'exécution archivée en 6230). · ✅
+- **Arbitrage du §15** (Eliel) : la liste « fonctions MT5 utilisées », à laquelle renvoie le critère §14.4-6,
+  recense les fonctions d'accès au marché, au terminal et aux opérations (plus `MathIsValidNumber`, H3). Les
+  utilitaires de langage et le calcul pur (tableaux, chaînes, objets du programme, `MathAbs/Max/Min`) n'en
+  relèvent pas. Contrat inchangé. · ✅
+- **Lot 6 VALIDÉ** (Eliel, 2026-12-11) : 8 critères du §14.4 sur 8 ; preuves archivées hors dépôt avec leurs
+  empreintes SHA-256. · ✅
 
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
@@ -469,10 +486,8 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
-- **U18** (EA autonome FTZ/DAZ, deux environnements) : autorisation distincte ; conditionne la validation du Lot 6.
 - **Cartouche d'`APEX.mq5`** (dette r4-A3) et **`APEX_VERSION`** : décision distincte.
-- **→ Lots 0 à 5 poussés** ; **Lot 6 (SignalEngine) livré** (commit local, non poussé).
-  Prochaine porte : **revue ChatGPT du Lot 6**, puis U18.
+- **→ Lots 0 à 6 validés** (Lot 6 le 2026-12-11).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
