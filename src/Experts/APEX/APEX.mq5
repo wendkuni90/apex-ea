@@ -12,7 +12,7 @@
 //|  OnDeinit : liberation des handles d'indicateurs.                 |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
-#property description "APEX v0.2 - Lot 6 : SignalEngine + Scoring (journal seul). Analyse seule, 0 ordre."
+#property description "APEX v0.2 - Lot 7 : RiskManager + ExecutionEngine papier + PerformanceTracker. Analyse seule, 0 ordre."
 // Version du projet : voir APEX_VERSION dans Types.mqh.
 // (#property version omis : MQL5 Market exige un majeur >= 1 ; sans objet ici.)
 
@@ -23,6 +23,9 @@
 #include "../../Include/APEX/MarketAnalyzer.mqh"
 #include "../../Include/APEX/SessionFilter.mqh"
 #include "../../Include/APEX/SignalEngine.mqh"
+#include "../../Include/APEX/RiskManager.mqh"
+#include "../../Include/APEX/ExecutionEngine.mqh"
+#include "../../Include/APEX/PerformanceTracker.mqh"
 
 //--- Journalisation, configuration & specs
 CApexLogger        g_logger;
@@ -44,6 +47,15 @@ CApexSessionFilter   g_session;
 CApexMt5SignalData g_signalData;
 CApexSignalEngine  g_signal;
 
+//--- Lot 7 : dimensionnement + enregistreur papier (0 ordre) + compteurs
+CApexMt5Calc            g_calc;
+CApexRiskManager        g_risk;
+CApexMt5Account         g_account;
+CApexMt5PaperFile       g_specsFile;
+CApexMt5PaperFile       g_paperFile;
+CApexExecutionEngine    g_exec;
+CApexPerformanceTracker g_perf;
+
 //--- Etat global de l'EA (PLAN v0.2 4)
 ENUM_APEX_STATE    g_state = ST_READY;
 
@@ -53,7 +65,7 @@ ENUM_APEX_STATE    g_state = ST_READY;
 int OnInit(void)
   {
    g_logger.SetPrefix("APEX");
-   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 6, SignalEngine journal seul).");
+   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 7, dimensionnement + papier CSV, 0 ordre).");
    g_logger.Info("Mode=" + EnumToString(InpMode) + "  TradingEnabled=" + (string)InpTradingEnabled);
    // Invariant v0.2 (ANALYSE SEULE - 0 ORDRE) : controle STRICT dans Validate()
    // ci-dessous (InpMode != MODE_ANALYSE_SEULE ou InpTradingEnabled => BLOCKED_CONFIG).
@@ -104,6 +116,13 @@ int OnInit(void)
    if(!g_signal.Init(g_cfg, g_symSpecs, GetPointer(g_signalData), reason))
       g_logger.Error("SignalEngine : initialisation impossible (" + reason + ") -> DATA_INVALIDE.");
    g_signal.LogConfig(g_logger);
+
+   //--- 8) Lot 7 : fichiers papier (echec -> dimensionnement maintenu, papier partiel ou absent)
+   datetime serverStamp = TimeCurrent();
+   if(!g_exec.Init(g_cfg, g_symSpecs, g_accSpecs, g_market, g_signal,
+                   GetPointer(g_specsFile), GetPointer(g_paperFile), serverStamp, reason))
+      g_logger.Error("ExecutionEngine : fichiers incomplets (" + reason + ") -> dimensionnement maintenu, papier partiel ou absent.");
+   g_exec.LogConfig(g_logger);
    return(INIT_SUCCEEDED);
   }
 //+------------------------------------------------------------------+
@@ -125,6 +144,12 @@ void OnTick(void)
    SignalResult sr;
    g_signal.Run(ms, ss, sr);
    g_signal.LogResult(sr, g_logger);
+   //--- Lot 7 : dimensionnement (SIG_EMIS seulement), ligne papier, compteurs
+   RiskResult rr;
+   PaperMeta  pm;
+   g_exec.Process(g_cfg, g_symSpecs, sr, GetPointer(g_account), GetPointer(g_calc), g_risk, rr, pm, g_logger);
+   g_exec.RecordPaper(sr, rr, pm, g_signal, g_logger);
+   g_perf.OnPaper(sr, rr, pm);
   }
 //+------------------------------------------------------------------+
 //| Arret                                                             |
@@ -133,6 +158,8 @@ void OnDeinit(const int reason)
   {
    g_signal.LogSummary(g_logger);
    g_signal.Release();
+   g_perf.LogSummary(g_logger);
+   g_exec.Close(g_logger);
    g_market.Release();
    g_logger.Info("APEX - arret (reason=" + (string)reason + ").");
   }

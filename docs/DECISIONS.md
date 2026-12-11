@@ -480,6 +480,71 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Lot 6 VALIDÉ** (Eliel, 2026-12-11) : 8 critères du §14.4 sur 8 ; preuves archivées hors dépôt avec leurs
   empreintes SHA-256. · ✅
 
+## 2026-12-11 — Lot 7 : ExecutionEngine papier + PerformanceTracker (autorisé par Eliel)
+- **Contrat** : `APEX_Lot7_Contrat_v5.1` **approuvé** par Eliel (SHA-256
+  `1947464b5817f183fb38140b461ad816baf18df67c3cb0bf0fcf776e1b409896`), modifié par le **delta v5.2b** (SHA-256
+  `ce70edb103edcbfddfb3869e611f7bf93ba20c687474047e918786661d55a5ae`) puis par le **delta v5.3** (SHA-256
+  `f40823c46689104da015fb474ab9478c8b23e4ed362c2b7f7f2feb55911565d4`), tous deux approuvés par Eliel ; archives hors
+  dépôt. Implémentation autorisée par Eliel le 2026-12-11. · ✅
+- **Arbitrages du contrat (tous décidés)** : A1 compte (`ACCOUNT_EQUITY`, `ACCOUNT_MARGIN_FREE`) lu une fois par signal
+  émis, juste avant `Size`, via un fournisseur injecté, aucune valeur de remplacement ; A2 `Size` seulement si
+  `SIG_EMIS` et compte lisible ; A3 `RiskRequest = {direction, bid, ask, sl, tp}` du `SignalResult`, aucune nouvelle
+  cotation ; A4 un enregistrement papier par `Run` ; A5 CSV minimal du PLAN §10 ; A6 tracker = compteurs, aucun P&L ;
+  A7 `ST_SUSPENDED` hors périmètre ; A8 une ligne par évaluation ; A9 environnement Tester figé (manifeste), devise
+  lue ; A10 liste exhaustive des fonctions MT5 (§11) ; A11 table de correspondance des noms, PLAN non modifié. · ✅
+- **B1–B13** : noms `apex_specs_/apex_paper_AAAAMMJJ_HHMMSS[_NNN].csv`, jamais d'écrasement d'un fichier existant
+  connu (B1) ; un fichier par exécution (B2) ; compte illisible = étape `COMPTE_ILLISIBLE`, `REFUS_CALC_INVALIDE`
+  code de compatibilité seulement (B3) ; colonnes 45-59 `NA` si non accepté (B4) ; pas de ligne de journal par
+  évaluation (B5) ; scanner et hook gelés + inventaire natif hors dépôt (B6) ; recalcul indépendant sans tolérance
+  (B7) ; `Process` dans `ExecutionEngine` (B8) ; `equityInit` jamais valeur de remplacement (B9) ; `setupCount`
+  seulement pour `SIG_EMIS` (B10) ; **59 colonnes** figées (B11) ; ANSI code de page 1252, contenu ASCII imprimable
+  (B12) ; seuls les textes l.15 et l.56 d'`APEX.mq5` passent à « Lot 7 » (B13). · ✅
+- **N1** : l'invariant « aucune valeur non finie » porte sur les sorties du Lot 7 ; les lignes `Risk |` du module gelé
+  n'en relèvent pas. **E2** : **précondition opérationnelle — une seule instance APEX par bac à sable de données
+  MT5** ; aucune exclusion atomique entre instances n'est revendiquée (`FileIsExist` puis `FileOpen` n'en fournit
+  pas). **E3** : `serverStamp = TimeCurrent()` lu une fois (dernière heure serveur connue ; simulée en Tester), sert
+  seulement à nommer les fichiers. **E4** : fournisseur de fichier absent = échec propre et indépendant. · ✅
+- **Écart de nommage B1 au PLAN §10** : le PLAN nomme un fichier papier unique ; le Lot 7 produit
+  `apex_specs_…` et `apex_paper_…` horodatés avec suffixe. PLAN **non modifié** (A11). · ℹ️
+- **Dettes conservées** : `ST_SUSPENDED` hors périmètre (A7) ; cartouche d'`APEX.mq5` (dette r4-A3, seules les lignes
+  l.15 et l.56 changent, B13) ; **anomalie `APEX_VERSION`** (`Types.mqh` vaut toujours `"0.2.0-lot2"`, recopiée telle
+  quelle dans `META;apexVersion`). Chacune relève d'une décision distincte. · ℹ️
+- **Arrêt R5 et delta v5.2b** : U19 a réfuté la prémisse P3 au sens binaire : `NormalizeDouble` (build 6380) renvoie
+  pour 129 des 60 000 valeurs de la grille EURUSDc (et voisins) un double à 1 ulp du plus proche, avec le même
+  arrondi décimal ; sur des pas construits hors manifeste, 48 chaînes sur 12 000 donnent un arrondi décimal différent.
+  P1 tient (12 000 chaînes identiques hors V). Le delta v5.2b (recommandé par ChatGPT, approuvé par Eliel) redéfinit
+  P3 au sens **décimal** sur un domaine normatif borné (grille du manifeste, voisins ±1 ulp, chaînes aux paramètres du
+  manifeste), référence Python indépendante (`Decimal` exact, `ROUND_HALF_UP`, précision 200, exceptions piégées),
+  +0/−0 égaux, P1 conservée bit pour bit hors V (V de MT5 propagé en aval) ; aucun code modifié. · ✅
+- **2e arrêt R5 et delta v5.3** : le Strategy Tester (build 6380, agent local) **vide `MQL5\Files` de l'agent au début
+  de chaque essai** (constaté avec un fichier témoin) ; la clause I5 « le second lancement prend le suffixe `_001` » était
+  donc irréalisable. Ce n'est pas un écrasement par l'EA : le suffixage reste prouvé par U17 (fichier préexistant dans le
+  même essai). Le delta v5.3 (recommandé par ChatGPT, approuvé par Eliel) redéfinit I5 (fichiers `apex_paper` et
+  `apex_specs` identiques octet pour octet, `paperFile` compris, `serverStamp`, journal et ligne `Perf` identiques,
+  0 ordre) et ajoute la limite (11). Il redéfinit aussi la **porte 12** d'I2 : au lieu de « `offsetVerified=false`
+  partout », la valeur propagée doit égaler la configuration effective et être cohérente avec les relevés de l'offset
+  du 2026-12-04 (MT5 07:55:10 = UTC 07:55:10) ; `offsetVerified` est la recopie de l'input, pas une mesure ; I2 ne prouve
+  pas l'offset pendant la période de marché simulée ; réserve DST maintenue. · ✅
+- **Limites acceptées (contrat §16)** : (1) recherche de nom non atomique (précondition E2) ; (2) échec de `FileClose`
+  non observable (intégrité prouvée hors ligne) ; (3) marge non recalculée indépendamment ; (4) injection d'erreur
+  impossible sur le fournisseur de compte réel ; (5) lignes `Risk |` du module gelé hors N1 ; (6) en Tester
+  mono-symbole, `serverStamp` vient d'`EURUSDc` ; (7) O1 : justesse d'`OrderCalcProfit`/`OrderCalcMargin` non
+  vérifiable rigoureusement (niveau 2 indicatif) ; (8) niveau 1 fondé sur P1-P3, vérifiées par U19-U21 sur
+  échantillon ; (9) aller-retour de sérialisation des valeurs réelles non prouvé individuellement (P2 iii) ;
+  (10) P3 vérifiée sur le domaine normatif seulement ; un changement de pas de volume exige de refaire U19 ;
+  (11) le Strategy Tester vide le bac à sable de l'agent à chaque essai : le suffixe `_001` entre deux essais n'est pas
+  vérifiable dans cet environnement (couvert par U17). · ℹ️
+- **Vérification** (scripts et harnais hors dépôt archivés avec SHA-256 **avant** chaque série d'essais) :
+  compilation 0/0 ; harnais hors dépôt **129/129** (U1–U21), exécutions identiques octet pour octet ; U19 selon v5.2b :
+  P1 sur 12 000 chaînes, P3 décimale sur 60 000 valeurs de grille et voisins et 151 chaînes normatives, 0 écart
+  (129 écarts binaires d'1 ulp et 48 écarts décimaux de type (b) hors domaine archivés) ; U21 : 2 émissions d'I4a,
+  P1 bit pour bit, V décimalement égal ; intégration 26/11→02/12/2026 (12 essais) : **0 transaction, 0 ordre**,
+  journaux identiques au Lot 6, paper ↔ journal 0 écart (8 × 5 745 lignes), annexe A 0 écart, niveau 1 réussi
+  (2 émissions), niveau 2 indicatif (O1), specs conformes, I5 selon v5.3, I6/I7 init refusée sans fichier, I8
+  `DATA_INSUFFISANTE` partout ; vérification **98 réussis, 0 échoué, 0 non vérifié** (6 limites O1) ; quatre erreurs
+  du script de contrôle corrigées après essais et archivées avec leur diff ; non-régression Lots 3–6 (104, 198, 50,
+  256) identique aux références, deux fois ; scanners propres ; inventaire natif CONFORME (§11). · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
@@ -487,7 +552,8 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
 - **Cartouche d'`APEX.mq5`** (dette r4-A3) et **`APEX_VERSION`** : décision distincte.
-- **→ Lots 0 à 6 validés** (Lot 6 le 2026-12-11).
+- **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
+- **→ Lots 0 à 6 validés** (Lot 6 le 2026-12-11) ; **Lot 7 implémenté**, en attente de revue.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

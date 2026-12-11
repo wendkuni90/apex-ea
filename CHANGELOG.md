@@ -394,11 +394,31 @@ Contrat Lot 6 **v3.5 rév. 4 approuvé** (SHA-256 `55b04603…a152df`), plan d'i
   build 6380 (FTZ/DAZ off) ⇒ U19c7+ satisfait ; tests R déterministes (deux exécutions identiques) ; arbitrage
   du §15 (liste limitée aux fonctions d'accès au marché, au terminal et aux opérations) ; 8/8 critères du §14.4.
 
+#### APEX v0.2 — Lot 7 : `ExecutionEngine` papier + `PerformanceTracker` (0 ordre) — 2026-12-11
+Contrat Lot 7 **v5.1 approuvé** (SHA-256 `1947464b…`), modifié par les deltas **v5.2b** (`ce70edb1…`) et **v5.3**
+(`f40823c4…`), approuvés par Eliel. Fichiers : `src/Include/APEX/ExecutionEngine.mqh` (nouveau),
+`src/Include/APEX/PerformanceTracker.mqh` (nouveau), `src/Experts/APEX/APEX.mq5` (six blocs délimités), `CHANGELOG.md`,
+`docs/DECISIONS.md`. Aucun module gelé modifié ; 0 ordre ; aucune action marché.
+- **`ExecutionEngine`** : `Process` (A1–A3) appelle `RiskManager::Size` seulement pour `SIG_EMIS`, avec le compte
+  (`ACCOUNT_EQUITY`, `ACCOUNT_MARGIN_FREE`) lu une fois par un fournisseur injecté ; aucune nouvelle cotation ; compte
+  illisible ⇒ étape `COMPTE_ILLISIBLE`. Enregistreur papier : `apex_specs_AAAAMMJJ_HHMMSS.csv` (104 lignes : META,
+  SYMBOLE, COMPTE, CONFIG, BARS) et `apex_paper_….csv` (59 colonnes, une ligne par évaluation), suffixe `_001`…`_999`,
+  jamais d'écrasement d'un fichier connu, ANSI 1252 / ASCII imprimable, aucune valeur non finie (`NA`).
+- **`PerformanceTracker`** : compteurs par code et par étape, ligne `Perf |` en fin d'exécution ; aucun P&L.
+- **`APEX.mq5`** : inclusion, initialisation des fichiers (étape 8 d'`OnInit`), traitement après chaque `Run`, bilan et
+  fermeture dans `OnDeinit` ; textes l.15 et l.56 → « Lot 7 ». `APEX_VERSION` intouché.
+- **Tests** (hors dépôt, scripts archivés avec SHA-256 avant exécution) : harnais **129/129**, exécutions identiques ;
+  U19/U21 selon v5.2b (P3 décimale, 0 écart sur le domaine normatif) ; intégration 26/11→02/12/2026 (12 essais) :
+  0 transaction, journaux identiques au Lot 6, paper ↔ journal 0 écart, **98 contrôles réussis, 0 échoué** ;
+  non-régression Lots 3–6 identique (deux fois) ; scanners propres ; inventaire natif conforme.
+- **Arrêts R5** : U19 (P3 binaire réfutée ⇒ v5.2b) et I5 (le Strategy Tester vide son bac à sable ⇒ v5.3, qui
+  redéfinit aussi la porte 12 d'I2). Limites (10) et (11) ajoutées au contrat.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
-  **Lot 6 (SignalEngine) validé** le 2026-12-11.
+  **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) implémenté**, en attente de revue.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté
