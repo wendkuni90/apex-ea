@@ -69,7 +69,7 @@ les propriétés du symbole/compte au démarrage et **jamais codé en dur**.
 ## Stratégie — Trend Pullback (sorties)
 | Paramètre | Type | Défaut | Note |
 |---|---|---|---|
-| `InpPullbackAnchorEMA` | int | 20 | zone dynamique de retracement (EMA M5) |
+| `InpPullbackAnchorEMA` | int | 20 | hérité de v0.1, sans effet en v0.2 révision 6.1 (le retracement (A) utilise l'EMA `InpEMA_Mid` du M5 ; vérifié au Lot 6, U16) |
 | `InpSL_ATR_Mult` | double | 1.5 | SL = k × ATR (plancher = stops level broker) |
 | `InpTP_RR` | double | 2.0 | TP à **R fixe** (ratio risque/rendement) ⇒ `rrBrut = InpTP_RR` (constant) ; `InpTP_RR ≥ InpMinRR` vérifié au démarrage |
 | `InpMinRR` | double | 1.5 | R:R **brut** minimum pour accepter l'entrée (**gate**, plus utilisé par le scoring — R6) |

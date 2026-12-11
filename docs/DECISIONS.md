@@ -431,16 +431,48 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Point de test** : conversion de l'heure via une méthode protégée `ToStruct` (production = `TimeToStruct`) pour
   tester le contrôle « heure ∈ [0,23] », inatteignable avec `TimeToStruct` réel ; sans effet sur le contrat. · ℹ️
 
+## 2026-12-11 — Lot 6 : SignalEngine + scoring (autorisé par ChatGPT)
+- **Contrat** : `APEX_Lot6_Contrat_v3.5r4.md` **approuvé**, SHA-256
+  `55b0460340457225f9092d375ff24956d1c17d8a81121436a2d9cd12a6a152df` (archive hors dépôt, copie vérifiée avant et
+  après). Référence Python v4 et contrat r3 inchangés. Prérequis P0a–P0c réussis (ligne de base `141f745` :
+  compilation 0/0, 104/104, 198/198, 50/50, journal identique). · ✅
+- **A-14** : `APEX.mq5` modifié dans les cinq blocs seulement ; exactement deux lignes existantes modifiées
+  (l.15 et l.51). · ✅
+- **Dette documentaire r4-A3** : le cartouche d'`APEX.mq5` (lignes de commentaire 3 et 7 à 12) décrit encore le
+  Lot 5 ; périmètre A-14 strict ⇒ **non modifié**. Correction soumise à une décision distincte. · ℹ️
+- **Anomalie connue `APEX_VERSION`** : `Types.mqh:12` vaut toujours `"0.2.0-lot2"` et apparaît dans le message de
+  démarrage ; `Types.mqh` est interdit au Lot 6 ⇒ **conservé tel quel**. · ℹ️
+- **Notes d'interprétation (implémentation, sans changement de règle)** :
+  - champ ajouté `SignalResult.calcCauses` : le journal exige `calc=` alors que `LogResult` ne reçoit que le résultat
+    (**écart d'interface** déclaré par rapport à « interface inchangée depuis r3 ») ;
+  - méthode publique pure `Numerators(...)`, utilisée par `Evaluate` et par le harnais (N1–N7) ;
+  - sous-scores, composantes et score indisponibles stockés en NaN et journalisés `NA` ; la décision repose sur les
+    indicateurs de disponibilité ;
+  - motifs ASCII sans accents, identiques à la référence Python ; « distance nulle » et « SL cote gain » distincts
+    (la référence Python, plus générique, n'atteint ce cas dans aucune fixture) ; causes défensives ajoutées
+    « sous-score non calculable » et « score non fini » ;
+  - motif 7b : première défaillance dans l'ordre delta, denAlignM15, denAlignM5, denSwing ;
+  - `Evaluate` recontrôle `denAdx` et `minDist` (mêmes formules qu'`Init`) ; avertissement « Bars indisponible »
+    émis par `LogConfig` (pas de journal dans `Init`) ;
+  - nombres journalisés au format `%.17g`. · ℹ️
+- **Vérification** : harnais hors dépôt 256/256 (U1–U20, journal), deux exécutions identiques ; comparaison U19/U20
+  à la référence gelée : 882 valeurs, 0 écart ; verdict FTZ/DAZ du harnais `off/off`, cohérent (U18d, U20g) ;
+  intégration I1–I7 (période 26/11→02/12/2026, 5 745 bougies) : 0 transaction, non-régression « Marche »/« Session »,
+  session 8–17 et offset non vérifié conformes, `scoreMin` 0/100 ne modifie que EMIS/ABST_SCORE ; tests R : RSI de
+  Wilder contre `iRSI` (écart max 3.6e-14), fractales et états, 2 440 recalculs sans écart. · ✅
+- **U18 ouvert** (EA autonome, autorisation distincte) ⇒ applicabilité d'U19c7+ **NON STATUÉE** ⇒ Lot 6 **non
+  validable** à ce stade (§14.4-2, §14.4-3, règle C-U19c7). · ⏳
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
-- **SignalEngine** : proposition technique distincte (A3 ATR, A4 source des données, A5 EMA d'ancrage, A8 ordre
-  des codes, A10 struct `Signal`).
-- **→ Lots 0 à 4 validés/clos (poussés)** ; **Lot 5 (SessionFilter) livré** (commit local, non poussé).
-  Prochaine porte : **revue ChatGPT du Lot 5**.
+- **U18** (EA autonome FTZ/DAZ, deux environnements) : autorisation distincte ; conditionne la validation du Lot 6.
+- **Cartouche d'`APEX.mq5`** (dette r4-A3) et **`APEX_VERSION`** : décision distincte.
+- **→ Lots 0 à 5 poussés** ; **Lot 6 (SignalEngine) livré** (commit local, non poussé).
+  Prochaine porte : **revue ChatGPT du Lot 6**, puis U18.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),

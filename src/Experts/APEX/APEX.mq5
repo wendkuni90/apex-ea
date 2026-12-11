@@ -12,7 +12,7 @@
 //|  OnDeinit : liberation des handles d'indicateurs.                 |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
-#property description "APEX v0.2 - Lot 5 : SessionFilter (journal seul). Analyse seule, 0 ordre."
+#property description "APEX v0.2 - Lot 6 : SignalEngine + Scoring (journal seul). Analyse seule, 0 ordre."
 // Version du projet : voir APEX_VERSION dans Types.mqh.
 // (#property version omis : MQL5 Market exige un majeur >= 1 ; sans objet ici.)
 
@@ -22,6 +22,7 @@
 #include "../../Include/APEX/SpecGuard.mqh"
 #include "../../Include/APEX/MarketAnalyzer.mqh"
 #include "../../Include/APEX/SessionFilter.mqh"
+#include "../../Include/APEX/SignalEngine.mqh"
 
 //--- Journalisation, configuration & specs
 CApexLogger        g_logger;
@@ -39,6 +40,10 @@ CApexMarketAnalyzer g_market;
 CApexMt5SessionClock g_sessionClock;
 CApexSessionFilter   g_session;
 
+//--- Signal + scoring (Lot 6) : fournisseur propre, moteur (journal seul)
+CApexMt5SignalData g_signalData;
+CApexSignalEngine  g_signal;
+
 //--- Etat global de l'EA (PLAN v0.2 4)
 ENUM_APEX_STATE    g_state = ST_READY;
 
@@ -48,7 +53,7 @@ ENUM_APEX_STATE    g_state = ST_READY;
 int OnInit(void)
   {
    g_logger.SetPrefix("APEX");
-   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 5, SessionFilter journal seul).");
+   g_logger.Info("APEX v" + APEX_VERSION + " - demarrage (Lot 6, SignalEngine journal seul).");
    g_logger.Info("Mode=" + EnumToString(InpMode) + "  TradingEnabled=" + (string)InpTradingEnabled);
    // Invariant v0.2 (ANALYSE SEULE - 0 ORDRE) : controle STRICT dans Validate()
    // ci-dessous (InpMode != MODE_ANALYSE_SEULE ou InpTradingEnabled => BLOCKED_CONFIG).
@@ -94,6 +99,11 @@ int OnInit(void)
    if(!g_session.Init(g_cfg, g_symSpecs.name, GetPointer(g_sessionClock), reason))
       g_logger.Error("SessionFilter : initialisation impossible (" + reason + ").");
    g_session.LogConfig(g_logger);
+
+   //--- 7) SignalEngine (Lot 6) : echec -> DATA_INVALIDE a chaque bougie ; LogConfig dans tous les cas.
+   if(!g_signal.Init(g_cfg, g_symSpecs, GetPointer(g_signalData), reason))
+      g_logger.Error("SignalEngine : initialisation impossible (" + reason + ") -> DATA_INVALIDE.");
+   g_signal.LogConfig(g_logger);
    return(INIT_SUCCEEDED);
   }
 //+------------------------------------------------------------------+
@@ -112,12 +122,17 @@ void OnTick(void)
    SessionState ss;
    g_session.Evaluate(bar, ss);
    g_session.LogState(ss, g_logger);
+   SignalResult sr;
+   g_signal.Run(ms, ss, sr);
+   g_signal.LogResult(sr, g_logger);
   }
 //+------------------------------------------------------------------+
 //| Arret                                                             |
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
   {
+   g_signal.LogSummary(g_logger);
+   g_signal.Release();
    g_market.Release();
    g_logger.Info("APEX - arret (reason=" + (string)reason + ").");
   }

@@ -373,11 +373,30 @@ Autorisé par ChatGPT (A1(b) : SessionFilter uniquement ; arbitrages S1–S6, U1
   recalcul indépendant, `bar0` = successeur réel de `bar1` (week-end et pauses quotidiennes) ; 0 transaction ;
   lignes « Marche | » identiques à `0af42d8` ; non-régression Lots 3 (104/104) et 4 (198/198).
 
+#### APEX v0.2 — Lot 6 : `SignalEngine` + scoring (journal seul) — 2026-12-11
+Contrat Lot 6 **v3.5 rév. 4 approuvé** (SHA-256 `55b04603…a152df`), plan d'implémentation accepté. Fichiers :
+`src/Include/APEX/SignalEngine.mqh` (nouveau), `src/Experts/APEX/APEX.mq5` (cinq blocs A-14 uniquement),
+`CHANGELOG.md`, `docs/DECISIONS.md`, `docs/CONFIGURATION.md`. Aucun autre module modifié ; 0 ordre ; journal seul.
+- **Moteur** : `Init` E0–E5 (9 handles via un fournisseur propre `IApexSignalData`, `denAdx` et `minDist` contrôlés),
+  `Run` (portes 1–6, copies contrôlées en nombre et taille, snapshot `SymbolInfoTick` unique, `Evaluate`), contrôles
+  7 / 7b / 7c, synchronisation T1–T6, conditions (A)–(D), SL/TP/`rrBrut`, `room`, `stopsLevel`, score /100 à
+  5 composantes, 19 codes et priorité des rangs 1 à 10 ; compteur de setup ; `LogConfig`, `LogResult`, `LogSummary`.
+- **Finitude** : uniquement `MathIsValidNumber` ; aucune valeur non finie écrite au journal (`NA`) ; nombres au
+  format `%.17g` (aller-retour exact).
+- **`APEX.mq5`** : inclusion + `g_signalData` / `g_signal` ; `Init` + `LogConfig` (étape 7 d'`OnInit`) ;
+  `Run` + `LogResult` après le journal de session ; `LogSummary` + `Release` au début d'`OnDeinit` ; textes l.15 et
+  l.51. `APEX_VERSION` intouché.
+- **Tests** : harnais hors dépôt **256/256**, deux exécutions identiques ; verdict FTZ/DAZ du harnais `off/off`
+  cohérent ; U19/U20 contre la référence Python v4 gelée : **882 valeurs, 0 écart** (bit à bit). Intégration EA
+  26/11→02/12/2026 (5 745 bougies, 6 configurations) : 0 transaction, lignes « Marche » et « Session » identiques à
+  `141f745`, recalcul indépendant **2 440 évaluations, 0 écart** (RSI de Wilder, fractales, SL/TP/score/code).
+- **Non validable seul** : U18 (EA autonome, autorisation distincte) reste **ouvert** ⇒ U19c7+ NON STATUÉ (§14.4-2/3).
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
-  **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager) et 4 (MarketAnalyzer) validés/clos** (poussés) ;
-  **Lot 5 (SessionFilter) livré** (commit local, non poussé), en attente de la revue ChatGPT.
+  **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
+  **Lot 6 (SignalEngine) livré** (commit local, non poussé), en attente de la revue ChatGPT et d'U18.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté
