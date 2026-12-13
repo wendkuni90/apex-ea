@@ -431,11 +431,20 @@ Intervention séparée autorisée par Eliel (prérequis de traçabilité du Lot 
 - `src/Experts/APEX/APEX.mq5` : cartouche de commentaires mis à jour (EA complet, Lots 0 à 7) ; aucun code modifié.
 - Compilation 0/0 ; aucun changement de comportement.
 
+#### APEX v0.2 — Lot 8 : campagne de clôture restreinte (lot non clôturé) — 2026-12-13
+Validation intégrée aux 13 portes du plan §13, sans modification du code (`57cfb30`, binaire `6a73ef7c…`), 0 ordre.
+- Essais PASS : T2, T4, T6, S6 v3, T9/T10, T11, T12a, T13. T1 initial réfuté (compilateur non reproductible),
+  provenance du binaire acceptée avec limites.
+- Matrice : 9 portes vérifiées, 3 vérifiées avec limites acceptées par Eliel (P1, P5, P8), **P12 non validée et
+  bloquante** : le Lot 8 reste ouvert jusqu'à un contrat séparé sur l'offset serveur (option B d'Eliel).
+- Aucun fichier de code ni de configuration modifié ; preuves et outillage d'essai hors dépôt. Détail : DECISIONS.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
-  **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) validé** le 2026-12-13 (commit `6fa6cbe`).
+  **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) validé** le 2026-12-13 (commit `6fa6cbe`) ;
+  **Lot 8 (validation intégrée)** : campagne terminée le 2026-12-13, lot ouvert (P12 non validée).
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

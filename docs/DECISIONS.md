@@ -574,14 +574,48 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   sont inchangés). · ✅
 - **Vérification** : compilation 0/0 ; aucun changement de comportement, de paramètre ni de seuil. · ✅
 
+## 2026-12-13 — Lot 8 : campagne de clôture restreinte (Lot 8 NON clôturé, P12 bloquante)
+- **Cadre** : validation intégrée de l'EA v0.2 aux 13 portes du plan §13, sans nouveau module. Contrat de clôture
+  restreinte v3 approuvé par ChatGPT ; campagne autorisée par Eliel. Code gelé sur `57cfb30`, binaire
+  `APEX.ex5` SHA `6a73ef7c…` relevé avant et après chaque essai. Analyse seule : 0 ordre, 0 deal, 0 position partout,
+  paramètres effectifs conformes pour tous les essais auxquels le contrôle R4 s'applique. Preuves hors dépôt (`APEX-contrats\Lot8`). · ℹ️
+- **Résultats** (verdicts ChatGPT) : T1 initial **réfuté** (MetaEditor 6380 ne compile pas de façon reproductible :
+  même source, SHA différents), provenance du binaire acceptée avec 4 limites ; T2 (hook « 0 ordre »), T4 (`InpSymbol`
+  vide via `.set` : `EURUSDc` sélectionné), T6 (2024-04-08 → 2026-12-01, deux exécutions identiques octet pour octet,
+  76 émissions acceptées vérifiées au niveau 1, 29 refus tous au motif prévu), sonde S6 v3, T9/T10 (non-régressions),
+  T11 (commission disponible), T12a (session non vérifiée : `SERVER_RAW`), T13 (déterminisme) : **PASS**. · ✅
+- **Matrice P1–P13** : vérifiées P2, P3, P4, P6, P7, P9, P10, P11, P13 ; vérifiées avec limites P1, P5, P8 ;
+  **P12 non validée et bloquante**. P6 est validée dans le périmètre du risque brut et du dimensionnement vérifiés par
+  T6 ; elle ne démontre ni la cause de l'écart O1 (~2 %), ni la maîtrise du risque total incluant les commissions
+  réelles, non évalué quand la commission est indisponible. P4 : le nombre de candidats (1) est déduit de la sélection,
+  les branches 0 et >1 ne sont pas exercées. · ℹ️
+- **Limites acceptées par Eliel** (2026-12-13, « Option B, accepte VL ») : P1 (git status historique non consigné ;
+  SHA non relevé avant chaque essai T11–T13 ; pas de preuve de non-mise à jour de MetaEditor ; assurance non
+  cryptographique), P5 (insuffisance « naturelle » et `DATA_INVALIDE` non observables sur l'EA), P8 (symbole
+  personnalisé, `stopsLevel` EURUSDc réel = 0), L3 (`COMPTE_ILLISIBLE` non injectable sans code) avec O1. · ✅
+- **P12 — option B d'Eliel** : le Lot 8 **n'est pas clôturé** tant que P12 demeure non validée. W12b non PASS ;
+  T12a ne valide que le comportement `SERVER_RAW` ; le défaut `InpServerGmtOffsetVerified=true` n'est pas justifié
+  empiriquement. Un contrat séparé traitera l'offset serveur, puis la clôture sera réexaminée. « Toutes les portes ont
+  été traitées » ne signifie pas « toutes les portes sont validées ». · ⏳
+- **Écarts de procédure documentés** : arrêt R8 de T1 ; sonde S6 v2 arrêtée (prédiction S1 réfutée) ; T6 : lanceur
+  PowerShell arrêté avant MT5 (journal agent de 2,97 Go chargé en mémoire), remplacé, avec l'accord de ChatGPT, par un
+  post-traitement Python dont l'équivalence a été prouvée octet pour octet ; MT5 a recréé le journal agent au
+  démarrage de deux essais, post-traitement rejoué selon une procédure approuvée, sans effet sur les données de l'EA. · ℹ️
+- **A1** levée pour la voie `ExpertParameters` (`.set`) uniquement ; `[TesterInputs]` ignore toujours une valeur vide. · ℹ️
+
 ## Décisions en attente (voir §15 du plan v0.2)
+- **P12 / offset serveur** (Lot 8 ouvert) : contrat séparé à définir ; l'option « défaut `offsetVerified=false` hors
+  analyse » serait un changement de code distinct, avec ses propres critères et autorisation.
+- **Dimensionnement** : assouplissement éventuel des refus prudents l.299–308 — décision stratégique, hors Lot 8.
+- **Outillage d'essai** : lanceur détectant un journal agent recréé — hors Lot 8.
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
 - **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
-- **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`).
+- **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`) ; **Lot 8 : campagne terminée, lot ouvert**
+  (P12 non validée, option B d'Eliel du 2026-12-13).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
