@@ -424,6 +424,13 @@ Contrat Lot 7 **v5.1 approuvé** (SHA-256 `1947464b…`), modifié par les delta
   suffit pas à valider la porte 12 (réserve DST maintenue) ; une seule instance APEX par bac à sable ; suffixe
   `_001` entre deux essais non vérifiable dans le Strategy Tester (limite 11).
 
+#### APEX v0.2 — Version 0.2.0 et cartouche — 2026-12-13
+Intervention séparée autorisée par Eliel (prérequis de traçabilité du Lot 8, revue ChatGPT de la Mission 0).
+- `src/Include/APEX/Types.mqh` : `APEX_VERSION` = `"0.2.0"` (au lieu de `"0.2.0-lot2"`) ; convention SemVer sans
+  suffixe de lot (voir DECISIONS).
+- `src/Experts/APEX/APEX.mq5` : cartouche de commentaires mis à jour (EA complet, Lots 0 à 7) ; aucun code modifié.
+- Compilation 0/0 ; aucun changement de comportement.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).

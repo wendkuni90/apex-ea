@@ -1,15 +1,15 @@
 //+------------------------------------------------------------------+
 //|                                                         APEX.mq5  |
-//|          Project APEX v0.2 - Lot 5 (SessionFilter, journal seul)  |
+//|   Project APEX v0.2 - EA complet (Lots 0 a 7), analyse seule      |
 //|                                                                   |
 //|  ANALYSE SEULE - 0 ORDRE.                                         |
 //|  Aucune primitive d'execution de trading n'est implementee.       |
-//|  OnInit enchaine : configuration (Lot 1), SpecGuard (Lot 2),      |
-//|  MarketAnalyzer (Lot 4), puis SessionFilter (Lot 5). OnTick :     |
-//|  classification structure/volatilite puis etat de session a       |
-//|  chaque nouvelle bougie M1, JOURNAL UNIQUEMENT (aucun signal,     |
-//|  aucun dimensionnement, aucun ordre).                             |
-//|  OnDeinit : liberation des handles d'indicateurs.                 |
+//|  OnInit : configuration (Lot 1), SpecGuard (Lot 2), MarketAnalyzer|
+//|  (Lot 4), SessionFilter (Lot 5), SignalEngine (Lot 6), fichiers   |
+//|  papier ExecutionEngine (Lot 7). OnTick, a chaque bougie M1 :     |
+//|  structure/volatilite, session, signal et scoring, dimensionnement|
+//|  des signaux emis (RiskManager, Lot 3), ligne papier CSV,         |
+//|  compteurs PerformanceTracker. OnDeinit : bilans, fermetures.     |
 //+------------------------------------------------------------------+
 #property copyright   "Project APEX"
 #property description "APEX v0.2 - Lot 7 : RiskManager + ExecutionEngine papier + PerformanceTracker. Analyse seule, 0 ordre."

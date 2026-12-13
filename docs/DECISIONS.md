@@ -559,13 +559,26 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Lot 7 VALIDÉ** (Eliel, 2026-12-13), commit `6fa6cbe` poussé sur `origin/main`. Cette validation porte sur
   l'implémentation du Lot 7 ; elle ne valide ni la rentabilité de la stratégie ni aucun ordre réel. · ✅
 
+## 2026-12-13 — Version 0.2.0 et cartouche d'`APEX.mq5` (intervention séparée, autorisée par Eliel)
+- **Convention de version** : Semantic Versioning. `APEX_VERSION` = version fonctionnelle : `0.2.0` = v0.2
+  stabilisée ; `0.2.1` = correction compatible sans nouvelle fonctionnalité ; `0.3.0` = nouvelle fonctionnalité
+  mineure compatible ; `1.0.0` = changement incompatible. **Aucun suffixe de lot** : les lots sont des unités de
+  développement, pas des versions. Identité d'un binaire testé = `APEX_VERSION` + commit Git + SHA-256 des preuves +
+  date et environnement d'exécution. · ✅
+- **`Types.mqh`** : `APEX_VERSION` passe de `"0.2.0-lot2"` (périmée depuis le Lot 3) à `"0.2.0"`. Seule ligne modifiée
+  de ce fichier gelé. Effets : première ligne du journal et ligne `META;apexVersion` des CSV ; les références I1 et I5
+  seront régénérées pour la campagne finale du Lot 8. · ✅
+- **Cartouche d'`APEX.mq5`** (dette r4-A3 levée) : les lignes de commentaire 3 et 7 à 12 décrivent l'EA complet des
+  Lots 0 à 7 ; même nombre de lignes, aucun autre changement (la description `#property` et le message de démarrage
+  sont inchangés). · ✅
+- **Vérification** : compilation 0/0 ; aucun changement de comportement, de paramètre ni de seuil. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
 - RR sur **objectif de marché** (rendrait le RR discriminant) — décision stratégique (v0.3+).
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
-- **Cartouche d'`APEX.mq5`** (dette r4-A3) et **`APEX_VERSION`** : décision distincte.
 - **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
 - **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`).
 
