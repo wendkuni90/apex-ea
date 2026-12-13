@@ -439,12 +439,25 @@ Validation intégrée aux 13 portes du plan §13, sans modification du code (`57
   bloquante** : le Lot 8 reste ouvert jusqu'à un contrat séparé sur l'offset serveur (option B d'Eliel).
 - Aucun fichier de code ni de configuration modifié ; preuves et outillage d'essai hors dépôt. Détail : DECISIONS.
 
+#### APEX v0.2 — Lot 8 clôturé avec limite acceptée (P12) — 2026-12-13
+Décision d'Eliel (« Oui, j'approuve »), revue par ChatGPT ; remplace l'option B. Mise à jour documentaire seule.
+- P12 non validée empiriquement : P12-A NON PASS (H0 compatible 98/99 semaines classables 2023-2024, seule
+  incompatibilité : reprise du lundi 25/12/2023 ; alternatives réfutées selon les critères préétablis du contrat v4),
+  P12-B' C1 ECHEC (prévision confondant état et code de session), P12-H v2 INTERROMPU avant l'étape 0 (historique de
+  conversion `USDUSCc` indisponible pour la période demandée ; inventaire historique modifié par le téléchargement
+  préliminaire). Statut : **limite acceptée, offset non
+  validé empiriquement** ; ni validation de H0, ni de l'offset, ni du défaut `InpServerGmtOffsetVerified=true`.
+- Filtre de session neutre ; toute fenêtre horaire réelle exigera une vérification distincte sous contrat.
+- Portes §13 traitées avec leurs statuts (pas toutes validées). Ni validation de rentabilité, ni autorisation de
+  trading réel. Suite : Lot 9, mesure de la performance papier. Détail : DECISIONS.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
   **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) validé** le 2026-12-13 (commit `6fa6cbe`) ;
-  **Lot 8 (validation intégrée)** : campagne terminée le 2026-12-13, lot ouvert (P12 non validée).
+  **Lot 8 (validation intégrée)** : clôturé le 2026-12-13 avec limite acceptée (P12, offset non validé) ; **Lot 9**
+  (mesure de performance papier) : contrat à rédiger.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

@@ -603,9 +603,33 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   démarrage de deux essais, post-traitement rejoué selon une procédure approuvée, sans effet sur les données de l'EA. · ℹ️
 - **A1** levée pour la voie `ExpertParameters` (`.set`) uniquement ; `[TesterInputs]` ignore toujours une valeur vide. · ℹ️
 
+## 2026-12-13 — Lot 8 clôturé avec limite acceptée (P12) par décision d'Eliel
+- **Décision** : Eliel, « Oui, j'approuve » (2026-12-13), sur proposition revue par ChatGPT. Elle remplace l'option B
+  (Lot 8 ouvert tant que P12 non validée). Le filtre de session étant neutre (fenêtre 0/0), l'offset serveur n'a aujourd'hui
+  aucun effet sur l'admission ou le refus des signaux dans la configuration actuelle. Mise à jour documentaire seule, aucun code modifié. · ✅
+- **P12 n'a pas été validée empiriquement** (contrats hors dépôt, `APEX-contrats\Lot8\P12`) :
+  - **P12-A : NON PASS** selon les critères du contrat v4. H0 (serveur UTC sans heure d'été) est compatible avec
+    98 semaines sur 99 classables (2023-2024) ; l'unique incompatibilité concerne la reprise du lundi 25 décembre 2023.
+    Les trois hypothèses alternatives ont été réfutées selon les critères préétablis.
+  - **P12-B' C1 : ECHEC** selon le critère contractuel figé ; la prévision relative à la colonne `session` du fichier
+    paper confondait l'état de session et son code. C2 et D n'ont pas été exécutés.
+  - **P12-H v2 : INTERROMPU** avant l'étape 0 (historique `USDUSCc` requis par le testeur indisponible avant
+    2024-04-07 ; inventaire historique modifié par le téléchargement préliminaire). · ℹ️
+- **Statut P12 : limite acceptée, offset non validé empiriquement.** Cette acceptation n'est pas une validation de H0,
+  de l'offset serveur ou du défaut `InpServerGmtOffsetVerified=true`. Le filtre de session reste neutre dans la
+  configuration actuelle ; toute activation d'une fenêtre horaire réelle ou dépendante de l'heure serveur nécessitera
+  une vérification distincte de l'offset, selon un contrat préalablement approuvé. L'écart entre le PLAN §5.5 et le
+  défaut du code reste inchangé et relève d'une décision stratégique distincte. · ⚠️
+- **Portée** : les 13 portes du plan §13 ont été **traitées**, avec leurs statuts respectifs (vérifiées, vérifiées
+  avec limites, P12 limite acceptée) ; elles ne sont pas toutes validées. La clôture du Lot 8 ne vaut ni validation
+  de la rentabilité de la stratégie (jamais mesurée), ni autorisation de trading réel. · ℹ️
+- **Suite** : Lot 9 — mesure de la performance papier hors ligne (analyse seule, 0 ordre, EA inchangé), contrat à
+  rédiger puis approuver avant toute exécution. · ⏳
+
 ## Décisions en attente (voir §15 du plan v0.2)
-- **P12 / offset serveur** (Lot 8 ouvert) : contrat séparé à définir ; l'option « défaut `offsetVerified=false` hors
-  analyse » serait un changement de code distinct, avec ses propres critères et autorisation.
+- **P12 / offset serveur** (limite acceptée, Lot 8 clôturé) : vérification distincte requise avant toute fenêtre de
+  session réelle ; l'option « défaut `offsetVerified=false` hors analyse » serait un changement de code distinct, avec
+  ses propres critères et autorisation.
 - **Dimensionnement** : assouplissement éventuel des refus prudents l.299–308 — décision stratégique, hors Lot 8.
 - **Outillage d'essai** : lanceur détectant un journal agent recréé — hors Lot 8.
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
@@ -614,8 +638,8 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - Valeurs par défaut des seuils & références de scoring — à confirmer.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
 - **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
-- **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`) ; **Lot 8 : campagne terminée, lot ouvert**
-  (P12 non validée, option B d'Eliel du 2026-12-13).
+- **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`) ; **Lot 8 clôturé avec limite acceptée (P12)**
+  par décision d'Eliel du 2026-12-13 ; **Lot 9** (mesure de performance papier) : contrat à rédiger.
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
