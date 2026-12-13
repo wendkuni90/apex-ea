@@ -413,12 +413,22 @@ Contrat Lot 7 **v5.1 approuvé** (SHA-256 `1947464b…`), modifié par les delta
   non-régression Lots 3–6 identique (deux fois) ; scanners propres ; inventaire natif conforme.
 - **Arrêts R5** : U19 (P3 binaire réfutée ⇒ v5.2b) et I5 (le Strategy Tester vide son bac à sable ⇒ v5.3, qui
   redéfinit aussi la porte 12 d'I2). Limites (10) et (11) ajoutées au contrat.
+- **Validé le 2026-12-13** (Eliel), commit `6fa6cbe` : revue ChatGPT favorable (« validation recommandée »),
+  réserves PT-1, EE-1, EE-2 et EE-3 levées sans modification du code. Livré : `ExecutionEngine` en mode papier,
+  sans aucun ordre réel ni simulé ; `PerformanceTracker` (évaluations, émissions, comptes par code de signal, par
+  étape et par code de risque, acceptations, lot et `riskGross` min/max/moyenne, `riskTotalEst = NA`, CSV
+  écrits/échoués ; aucun P&L) ; six blocs d'intégration dans `APEX.mq5` ; compilation 0/0 ; 12 essais Strategy
+  Tester, 0 transaction ; CSV `apex_specs` et `apex_paper` produits et recoupés avec le journal. Limites
+  maintenues : `riskTotalEst = NA` quand la commission est indisponible ; O1, le niveau 2 reste indicatif ;
+  aucun refus lié à `stopsLevel` observé en conditions réelles (`stopsLevel` EURUSDc = 0) ; la période simulée ne
+  suffit pas à valider la porte 12 (réserve DST maintenue) ; une seule instance APEX par bac à sable ; suffixe
+  `_001` entre deux essais non vérifiable dans le Strategy Tester (limite 11).
 
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
-  **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) implémenté**, en attente de revue.
+  **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) validé** le 2026-12-13 (commit `6fa6cbe`).
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

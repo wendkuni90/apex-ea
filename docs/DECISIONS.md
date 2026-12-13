@@ -545,6 +545,20 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
   du script de contrôle corrigées après essais et archivées avec leur diff ; non-régression Lots 3–6 (104, 198, 50,
   256) identique aux références, deux fois ; scanners propres ; inventaire natif CONFORME (§11). · ✅
 
+## 2026-12-13 — Lot 7 : clôture et validation
+- **Revue ChatGPT du commit `6fa6cbe`** : code et documentation favorables, « validation recommandée » ; aucune
+  correction bloquante. Réserves levées sans modification : **PT-1** (les quatre invariants du tracker sont énoncés
+  au §9 sans contrôle à l'exécution exigé ; ils sont vérifiés par le harnais, U13) ; **EE-1** (atomicité des noms :
+  précondition E2, une instance par bac à sable) ; **EE-2** (`offsetVerified` et `sessionBasis` sont des recopies de
+  la configuration, porte 12 selon v5.3) ; **EE-3** (prédicat `reached` conforme à l'annexe A). Une précision
+  rédactionnelle facultative (les 98 contrôles réussis sont ceux exécutés ; O1 n'est pas une validation rigoureuse du
+  niveau 2) n'a pas été appliquée : le contrat n'est pas rouvert. · ✅
+- **Limites maintenues** : `riskTotalEst = NA` quand la commission est indisponible ; O1, niveau 2 indicatif ; aucun
+  refus lié à `stopsLevel` observé en conditions réelles (`stopsLevel` EURUSDc = 0) ; la période simulée ne suffit pas
+  à valider la porte 12 (réserve DST maintenue) ; limites (1) à (11) du contrat §16 inchangées. · ℹ️
+- **Lot 7 VALIDÉ** (Eliel, 2026-12-13), commit `6fa6cbe` poussé sur `origin/main`. Cette validation porte sur
+  l'implémentation du Lot 7 ; elle ne valide ni la rentabilité de la stratégie ni aucun ordre réel. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
 - **Re-contrôle DST** de l'offset serveur (à une autre date).
 - Relevés de **spread** complémentaires (observationnel, non bloquant).
@@ -553,7 +567,7 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
 - **Cartouche d'`APEX.mq5`** (dette r4-A3) et **`APEX_VERSION`** : décision distincte.
 - **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
-- **→ Lots 0 à 6 validés** (Lot 6 le 2026-12-11) ; **Lot 7 implémenté**, en attente de revue.
+- **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
