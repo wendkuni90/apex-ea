@@ -451,13 +451,31 @@ Décision d'Eliel (« Oui, j'approuve »), revue par ChatGPT ; remplace l'option
 - Portes §13 traitées avec leurs statuts (pas toutes validées). Ni validation de rentabilité, ni autorisation de
   trading réel. Suite : Lot 9, mesure de la performance papier. Détail : DECISIONS.
 
+#### APEX v0.2 — Lots 9 et 9b clôturés : performance papier NÉGATIVE — 2026-12-14
+Décision d'Eliel (« Oui, j'approuve »), sur proposition revue par ChatGPT. Mise à jour documentaire seule ; code gelé
+`57cfb30` inchangé, 0 ordre.
+- **Lot 9 v4 : ARRÊT R8 à l'étape F**. Le serveur ne fournit des ticks réels qu'à partir du 2026-01-01 ; aucune issue
+  n'a été calculée. Le Lot 9 v4 n'a produit aucune mesure de performance.
+- **Faisabilité d'une source de ticks historique** : archive Exness EURUSDc (référence indicative de l'éditeur).
+  P1 (janvier et mai 2026, contre les ticks réels MT5) : PARTIELLEMENT CONCLUANT (décalage 0 h, 95-97 % de ticks
+  identiques). P2 (ancrages des 64 décisions 2024-2025 ; calibration sur 35 décisions 2026) : CONCLUANT (64/64 appariées,
+  écart d'entrée ≤ 4 points). L'exhaustivité des trajectoires entre les ancres n'est pas démontrée.
+- **Lot 9b r5 : exécuté, verdict NÉGATIF.** 76 signaux acceptés de T6 (49 sur archive Exness 2024-2025, « performance
+  reconstruite » ; 27 sur ticks réels MT5 2026). Contrôle N2 (net estimé, commission 0, glissement 0,2 pip/côté) :
+  36 trades, espérance −0,638 R, PF 0,33, IC90 [−0,958 ; −0,260], taux de réussite 16,7 %. Résultat négatif dans
+  chaque source, dans les traitements A et B des sorties ambiguës, sans aucun coût (−0,529 R), et en développement.
+- **Portée** : reconstruction historique, pas un résultat de trading réel. Le verdict porte sur cette implémentation de
+  Trend Pullback et ses paramètres actuels, sur les données évaluées ; il ne se généralise pas à toute stratégie.
+- Stratégie actuelle **non retenue pour un déploiement** ; EA maintenu en analyse seule. Détail : DECISIONS.
+
 ### Notes
 - v0.2 en **analyse seule, 0 ordre**. Plan **révision 6.1** (acceptée), specs collectées. **Autorisation
   d'implémentation accordée** ; **Lot 0 livré** puis **dispositif « 0 ordre » durci** (lacune T7 fermée).
   **Lots 1 (Configuration), 2 (SpecGuard), 3 (RiskManager), 4 (MarketAnalyzer) et 5 (SessionFilter)** poussés ;
   **Lot 6 (SignalEngine) validé** le 2026-12-11 ; **Lot 7 (ExecutionEngine papier) validé** le 2026-12-13 (commit `6fa6cbe`) ;
-  **Lot 8 (validation intégrée)** : clôturé le 2026-12-13 avec limite acceptée (P12, offset non validé) ; **Lot 9**
-  (mesure de performance papier) : contrat à rédiger.
+  **Lot 8 (validation intégrée)** : clôturé le 2026-12-13 avec limite acceptée (P12, offset non validé) ;
+  **Lots 9 et 9b** (mesure de performance papier) : clôturés le 2026-12-14, verdict **NÉGATIF** (Lot 9b r5) ; stratégie
+  actuelle non retenue pour un déploiement, EA en analyse seule.
 
 ## [v0.1] — 2026-12-01
 ### Ajouté

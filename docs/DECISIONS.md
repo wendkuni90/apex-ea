@@ -626,7 +626,48 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Suite** : Lot 9 — mesure de la performance papier hors ligne (analyse seule, 0 ordre, EA inchangé), contrat à
   rédiger puis approuver avant toute exécution. · ⏳
 
+## 2026-12-14 — Lots 9 et 9b clôturés : performance papier NÉGATIVE, par décision d'Eliel
+- **Décision** : Eliel, « Oui, j'approuve » (2026-12-14), sur proposition revue par ChatGPT. Mise à jour
+  documentaire seule ; code gelé `57cfb30`, `APEX.ex5` inchangé, 0 ordre. Contrats, données, outils, empreintes SHA-256
+  et revues hors dépôt (`APEX-contrats\Lot9`). · ✅
+- **Lot 9 v4** (contrat `08f2e562…`, approuvé) : **ARRÊT R8 à l'étape F**. Le journal du testeur indique « real ticks
+  begin from 2026.01.01 » ; pour 2024-05 → 2025-12, les ticks étaient générés à partir des barres M1. Aucune issue
+  calculée ni lue. Effet de bord : synchronisation de 12 fichiers de ticks 2026 dans l'historique local (données seules). · ℹ️
+- **Faisabilité** (téléchargements autorisés un à un par Eliel) : archive officielle Exness EURUSDc, que l'éditeur
+  présente comme une référence indicative.
+  - **P1** (janvier 2026) et **P1 été** (mai 2026), comparés aux ticks réels MT5 : PARTIELLEMENT CONCLUANTS. Décalage
+    horaire 0 h ; retard médian ~70 ms ; 95,7 à 96,2 % des ticks MT5 retrouvés.
+  - **P2** (contrat `521b9b97…`, 19 mois téléchargés) : CONCLUANT. Calibration 2026 : 35/35 ancres exactes. Test
+    2024-2025 : 64/64 appariées, |écart d'entrée| médian 0,5 point, maximum 4 points.
+  - P2 valide les ancrages d'entrée, pas l'exhaustivité des trajectoires. Aucune conclusion sur P12. · ℹ️
+- **Lot 9b r5** (contrat `e5a7debf…` : quatre révisions antérieures examinées par ChatGPT — v1, v2, v3, r4 — puis
+  revue finale de la r5 ; approuvé ; outil `5c0f7b2d…` validé à blanc et haché avant toute issue) : **verdict NÉGATIF**.
+  - Données : étape S 76/76 fenêtres conformes, 0 trou ; contrôle d'entrée 76/76 conforme ; 76 sorties observées, dont
+    5 AMBIGUËS ; vérification indépendante 76/76 concordante.
+  - Contrôle N2, net estimé (c = 0, g = 0,2 pip/côté), traitement A : 36 trades, espérance −0,638 R, PF 0,33,
+    DD 23,3 R, IC90 [−0,958 ; −0,260]. Traitement B : −0,683 R.
+  - Sous-lignes : archive Exness −0,666 R (12 trades) ; ticks réels MT5 −0,624 R (24 trades).
+  - Développement : −0,671 R (31 trades).
+  - Sans coût : −0,529 R. Sans spread de sortie (informatif) : −0,29 R sur toute la période.
+  - Taux de réussite d'environ 16 %, pour un seuil de rentabilité de 33 % avec un TP à 2 R. · ❌
+- **Portée et limites** :
+  - Reconstruction historique (archive 2024-2025 = « performance reconstruite » ; MT5 2026 = ticks réels), pas une
+    exécution réelle.
+  - Le contrôle n'est pas un hors-échantillon vierge : ses signaux avaient déjà été observés lors des Lots 7-8. Les
+    résultats sont une évaluation historique selon le protocole r5, pas une validation sur un jeu de contrôle totalement
+    indépendant.
+  - Le verdict porte sur cette implémentation de Trend Pullback, avec ses paramètres et ses règles actuels. · ⚠️
+- **Conséquences recommandées par ChatGPT et approuvées par Eliel** :
+  - Trend Pullback actuel non retenu pour un déploiement ; EA maintenu en analyse seule, sans ordre réel.
+  - Aucune optimisation a posteriori de ses paramètres (SL, TP, seuils, scoring, filtres) sur ce même jeu de contrôle.
+  - APEX reste une infrastructure de recherche (configuration, analyse de marché, garde-fous, journalisation, mesure des
+    coûts).
+  - Toute nouvelle hypothèse stratégique exigera son propre contrat, des critères figés avant les essais et un contrôle
+    indépendant. · ✅
+
 ## Décisions en attente (voir §15 du plan v0.2)
+- **Orientation après le Lot 9b** (stratégie actuelle non retenue) : nouvelle hypothèse stratégique éventuelle, avec son
+  propre contrat et un jeu de contrôle indépendant — décision d'Eliel, non engagée.
 - **P12 / offset serveur** (limite acceptée, Lot 8 clôturé) : vérification distincte requise avant toute fenêtre de
   session réelle ; l'option « défaut `offsetVerified=false` hors analyse » serait un changement de code distinct, avec
   ses propres critères et autorisation.
@@ -639,7 +680,7 @@ Revue du commit `5053a75` : correction ciblée, rien d'autre modifié.
 - **Heures de session réelles** (défaut 0/0 = fenêtre complète, filtre neutre) — à confirmer.
 - **`ST_SUSPENDED`** (Lot 7, A7) : hors périmètre, décision distincte.
 - **→ Lots 0 à 7 validés** (Lot 7 le 2026-12-13, commit `6fa6cbe`) ; **Lot 8 clôturé avec limite acceptée (P12)**
-  par décision d'Eliel du 2026-12-13 ; **Lot 9** (mesure de performance papier) : contrat à rédiger.
+  le 2026-12-13 ; **Lots 9 et 9b clôturés** le 2026-12-14, verdict **NÉGATIF** (stratégie actuelle non retenue).
 
 *Résolus le 2026-12-04 :* symbole (**EURUSDc**), **toutes** les specs runtime (tick size/value, freeze level,
 trade/exec/filling), levier, devise, stops level, commission (documentée 0), offset serveur (UTC+00:00 confirmé),
